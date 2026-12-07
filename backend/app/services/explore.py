@@ -18,18 +18,28 @@ from datetime import date
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.db import SessionLocal
 from app.services.portfolio_service import analyze_portfolio
 
 # Comparison closes are public market data.
 _POINT_FIELDS = ("date", "twr_pct", "benchmark_close", "usd_close", "gold_close")
 SPARKLINE_DAYS = 90
 # Explore is open to anyone: reuse an analysis for a while instead of
-# replaying the ledger on every visit. An owner's new trade shows up
-# within this time.
+# replaying the ledger on every visit. After this long a visit still gets
+# the stored copy at once and the analysis is refreshed in the background,
+# so an owner's new trade shows up a little after it.
 CACHE_SECONDS = 10 * 60
+# A copy older than this (refreshes kept failing) is not served; the
+# visitor waits for a fresh analysis instead.
+MAX_STALE_SECONDS = 24 * 60 * 60
 
+# portfolio id → (computed at, analysis)
 _cache: dict[int, tuple[float, dict]] = {}
 _cache_lock = threading.Lock()
+# One analysis at a time per portfolio: visitors arriving together wait
+# for it instead of each running their own (with its own market-data sync).
+_build_locks: dict[int, threading.Lock] = {}
+_refreshing: set[int] = set()
 
 
 # ── Pure reducers ───────────────────────────────────────────────────
@@ -129,16 +139,66 @@ _PUBLIC_SELECT = """
 """
 
 
-def _analysis(db: Session, portfolio_id: int) -> dict:
-    now = time.monotonic()
+def _cached(portfolio_id: int) -> tuple[float, dict] | None:
+    """``(age in seconds, analysis)`` of the stored copy, if any."""
     with _cache_lock:
         hit = _cache.get(portfolio_id)
-    if hit and hit[0] > now:
-        return hit[1]
+    return (time.monotonic() - hit[0], hit[1]) if hit else None
+
+
+def _build_lock(portfolio_id: int) -> threading.Lock:
+    with _cache_lock:
+        return _build_locks.setdefault(portfolio_id, threading.Lock())
+
+
+def _compute(db: Session, portfolio_id: int) -> dict:
     result = analyze_portfolio(db, portfolio_id)
     with _cache_lock:
-        _cache[portfolio_id] = (now + CACHE_SECONDS, result)
+        _cache[portfolio_id] = (time.monotonic(), result)
     return result
+
+
+def _analysis(db: Session, portfolio_id: int) -> dict:
+    hit = _cached(portfolio_id)
+    if hit and hit[0] < MAX_STALE_SECONDS:
+        if hit[0] >= CACHE_SECONDS:
+            _refresh_in_background(portfolio_id)
+        return hit[1]
+
+    with _build_lock(portfolio_id):
+        # Someone else may have computed it while this request waited.
+        hit = _cached(portfolio_id)
+        if hit and hit[0] < CACHE_SECONDS:
+            return hit[1]
+        return _compute(db, portfolio_id)
+
+
+def _refresh_in_background(portfolio_id: int) -> None:
+    with _cache_lock:
+        if portfolio_id in _refreshing:
+            return
+        _refreshing.add(portfolio_id)
+    threading.Thread(target=_refresh, args=(portfolio_id,), daemon=True).start()
+
+
+def _refresh(portfolio_id: int) -> None:
+    """Recompute a stale copy with its own DB session (the request's closes
+    when it returns). On failure the old copy stays."""
+    try:
+        with _build_lock(portfolio_id):
+            hit = _cached(portfolio_id)
+            if hit and hit[0] < CACHE_SECONDS:
+                return
+            db = SessionLocal()
+            try:
+                _compute(db, portfolio_id)
+            finally:
+                db.close()
+    except Exception as exc:
+        print(f"Explore: refreshing portfolio {portfolio_id} failed: {exc!r}")
+    finally:
+        with _cache_lock:
+            _refreshing.discard(portfolio_id)
 
 
 def _is_finite(item: dict) -> bool:

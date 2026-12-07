@@ -175,3 +175,103 @@ def test_list_raises_when_every_analysis_fails(monkeypatch):
 
 def test_empty_list_is_not_an_error():
     assert list_public_portfolios(FakeDB([])) == []
+
+
+# ── Cache: one analysis at a time, stale copies refreshed in the background ──
+
+
+@pytest.fixture
+def cache_env(monkeypatch):
+    """Empty cache, a settable clock and a fake analysis that counts calls."""
+    import threading
+
+    monkeypatch.setattr(explore, "_cache", {})
+    monkeypatch.setattr(explore, "_build_locks", {})
+    monkeypatch.setattr(explore, "_refreshing", set())
+    env = {"now": 1000.0, "calls": 0, "result": {"v": 1}, "gate": None, "fail": False,
+           "threads": [], "sessions_closed": 0}
+    monkeypatch.setattr(explore.time, "monotonic", lambda: env["now"])
+
+    def fake_analyze(_db, _pid):
+        env["calls"] += 1
+        if env["gate"] is not None:
+            env["gate"].wait(2)
+        if env["fail"]:
+            raise RuntimeError("sync failed")
+        return dict(env["result"])
+
+    class FakeSession:
+        def close(self):
+            env["sessions_closed"] += 1
+
+    real_thread = threading.Thread
+
+    def recording_thread(*args, **kwargs):
+        thread = real_thread(*args, **kwargs)
+        env["threads"].append(thread)
+        return thread
+
+    monkeypatch.setattr(explore, "analyze_portfolio", fake_analyze)
+    monkeypatch.setattr(explore, "SessionLocal", FakeSession)
+    monkeypatch.setattr(explore.threading, "Thread", recording_thread)
+    return env
+
+
+def finish_refreshes(env):
+    for thread in env["threads"]:
+        thread.join(2)
+
+
+def test_fresh_copy_is_reused(cache_env):
+    assert explore._analysis(None, 1) == {"v": 1}
+    cache_env["now"] += explore.CACHE_SECONDS - 1
+    assert explore._analysis(None, 1) == {"v": 1}
+    assert cache_env["calls"] == 1
+
+
+def test_visitors_arriving_together_share_one_analysis(cache_env):
+    import threading
+
+    cache_env["gate"] = threading.Event()
+    results = []
+    visitors = [threading.Thread(target=lambda: results.append(explore._analysis(None, 1))) for _ in range(5)]
+    for v in visitors:
+        v.start()
+    cache_env["gate"].set()
+    for v in visitors:
+        v.join(2)
+    assert results == [{"v": 1}] * 5
+    assert cache_env["calls"] == 1
+
+
+def test_stale_copy_is_served_and_refreshed_in_background(cache_env):
+    explore._analysis(None, 1)
+    cache_env["now"] += explore.CACHE_SECONDS + 1
+    cache_env["result"] = {"v": 2}
+
+    assert explore._analysis(None, 1) == {"v": 1}  # no waiting
+    finish_refreshes(cache_env)
+    assert explore._analysis(None, 1) == {"v": 2}
+    assert cache_env["calls"] == 2
+    assert cache_env["sessions_closed"] == 1
+
+
+def test_failed_refresh_keeps_the_old_copy(cache_env):
+    explore._analysis(None, 1)
+    cache_env["now"] += explore.CACHE_SECONDS + 1
+    cache_env["fail"] = True
+
+    assert explore._analysis(None, 1) == {"v": 1}
+    finish_refreshes(cache_env)
+    assert explore._refreshing == set()  # the next visit may try again
+    assert explore._analysis(None, 1) == {"v": 1}
+    finish_refreshes(cache_env)
+    assert cache_env["calls"] == 3
+
+
+def test_very_old_copy_is_not_served(cache_env):
+    explore._analysis(None, 1)
+    cache_env["now"] += explore.MAX_STALE_SECONDS
+    cache_env["result"] = {"v": 2}
+    assert explore._analysis(None, 1) == {"v": 2}
+    assert cache_env["threads"] == []
