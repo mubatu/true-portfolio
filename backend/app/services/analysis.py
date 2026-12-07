@@ -57,8 +57,12 @@ def build_analysis(
     ``dividends`` must already be limited to ex-dates ≤ ``as_of``: a
     dividend going ex on an unsettled day is not credited because that
     day's price drop is not in the valuation either.
+
+    Trades after ``as_of`` (today's, before the close is final) are left
+    out of the totals and tables too, so they agree with the series' last
+    point; they count once their day settles.
     """
-    ledger = replay(transactions, dividends)
+    ledger = replay([t for t in transactions if t.date <= as_of], dividends)
     latest_closes = {
         ticker: by_date[max(d for d in by_date if d <= as_of)]
         for ticker, by_date in closes.items()

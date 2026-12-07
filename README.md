@@ -37,7 +37,7 @@ Portfolios people chose to share, ranked by return since start. Only percentages
 - Period returns, peak, largest drawdown and recovery, volatility
 - Realized and unrealized P/L per stock, net dividends after withholding tax
 - Split, bonus issue and rights issue corrections
-- TEFAS fund prices updated automatically, with the "Fon Verileri" Excel export as a fallback
+- TEFAS fund prices updated automatically
 - Overview of all portfolios as one fund
 - Turkish and English, light and dark theme, phone layout
 

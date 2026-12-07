@@ -1,14 +1,43 @@
 import axios from 'axios';
 import { supabase } from './supabase';
+import { configureHealthUrl, requestEnded, requestStarted } from './serverWake';
 import type { AnalysisResponse } from '@/components/analysis/types';
+
+declare module 'axios' {
+  interface InternalAxiosRequestConfig {
+    /** Id of this request in the server-wake tracker (lib/serverWake.ts). */
+    wakeId?: number;
+  }
+}
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
 // Create axios instance with base configuration
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
+  baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+// Every API request is tracked, so a slow one (the free server waking up,
+// or the day's first market data sync) is shown on whatever page is open.
+configureHealthUrl(API_URL);
+apiClient.interceptors.request.use((config) => {
+  config.wakeId = requestStarted();
+  return config;
+});
+apiClient.interceptors.response.use(
+  (response) => {
+    if (response.config.wakeId !== undefined) requestEnded(response.config.wakeId);
+    return response;
+  },
+  (error) => {
+    const id = axios.isAxiosError(error) ? error.config?.wakeId : undefined;
+    if (id !== undefined) requestEnded(id);
+    return Promise.reject(error);
+  }
+);
 
 // Request interceptor for adding auth token from Supabase
 apiClient.interceptors.request.use(
@@ -92,7 +121,7 @@ export const deleteRightsIssue = async (portfolioId: number, ticker: string, exD
   );
 };
 
-/** Stored price range of a TEFAS fund (prices come from uploaded Excel files). */
+/** Stored price range of a TEFAS fund (prices come from TEFAS's API). */
 export interface FundPrices {
   ticker: string;
   first_date: string | null;
@@ -102,21 +131,6 @@ export interface FundPrices {
 
 export const getFundPrices = async (portfolioId: number): Promise<FundPrices[]> => {
   const response = await apiClient.get<FundPrices[]>(`/portfolios/${portfolioId}/fund-prices`);
-  return response.data;
-};
-
-export const uploadFundPrices = async (
-  portfolioId: number,
-  fundCode: string,
-  file: File
-): Promise<FundPrices> => {
-  const body = new FormData();
-  body.append('fund_code', fundCode);
-  body.append('file', file);
-  // Unset the JSON default so the browser adds the multipart boundary.
-  const response = await apiClient.post<FundPrices>(`/portfolios/${portfolioId}/fund-prices`, body, {
-    headers: { 'Content-Type': undefined },
-  });
   return response.data;
 };
 
@@ -135,7 +149,10 @@ export interface PublicPortfolioSummary {
   is_experimental: boolean;
   owner: PublicOwner;
   start_date: string | null;
+  /** Last day of the series: the last settled day, or the end date of a closed portfolio. */
   end_date: string | null;
+  /** Ended by its owner; ``end_date`` is its end date. */
+  closed: boolean;
   /** Unit price return since the start, %. */
   return_pct: number | null;
   return_1m_pct: number | null;

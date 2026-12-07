@@ -52,6 +52,26 @@ describe('combineSeries', () => {
     expect(combineSeries([a, b]).map((p) => p.total_value)).toEqual([1500, 1550, 1550]);
   });
 
+  it('withdraws a closed portfolio after its end date without moving the unit price', () => {
+    const a = [pt('2026-01-05', 1000, 1000, 0), pt('2026-01-06', 1100, 1000, 10), pt('2026-01-07', 1100, 1000, 10)];
+    // b ends on day 2 with 1200 (in cash after its closing sale).
+    const b = [pt('2026-01-05', 1000, 1000, 0), pt('2026-01-06', 1200, 1000, 20)];
+    const combined = combineSeries([a, b], [false, true]);
+
+    expect(combined.map((p) => p.total_value)).toEqual([2000, 2300, 1100]);
+    // The money b was given and its profit stay in the totals.
+    expect(combined[2].invested).toBe(2000);
+    expect(combined[2].total_pl).toBe(300);
+    // Day 3: a is flat and b's 1200 left as a withdrawal, not a loss.
+    expect(combined[2].twr_pct).toBeCloseTo(combined[1].twr_pct, 10);
+  });
+
+  it('keeps an open portfolio whose series ends earlier', () => {
+    const a = [pt('2026-01-05', 1000, 1000, 0), pt('2026-01-06', 1000, 1000, 0)];
+    const b = [pt('2026-01-05', 500, 500, 0)];
+    expect(combineSeries([a, b], [false, false]).map((p) => p.total_value)).toEqual([1500, 1500]);
+  });
+
   it('takes the comparison lines from whichever series has them, carried forward', () => {
     const a = [pt('2026-01-05', 1000, 1000, 0, 9000), pt('2026-01-06', 1000, 1000, 0, null)];
     const b = [pt('2026-01-06', 1000, 1000, 0, null)];
@@ -81,6 +101,21 @@ describe('combineTotals', () => {
     expect(total.total_pl).toBe(0);
     expect(total.total_pl_pct).toBe(0);
     expect(total.commission_paid).toBe(2);
+  });
+
+  it('leaves out the value of a closed portfolio but keeps its profit', () => {
+    const open: AnalysisTotals = {
+      total_invested: 1000, portfolio_value: 1100, in_the_safe: 0, realized_pl: 0, unrealized_pl: 100,
+      dividend_income: 0, commission_paid: 0, total_pl: 100, total_pl_pct: 10,
+    };
+    const closed: AnalysisTotals = {
+      total_invested: 1000, portfolio_value: 0, in_the_safe: 1300, realized_pl: 300, unrealized_pl: 0,
+      dividend_income: 0, commission_paid: 0, total_pl: 300, total_pl_pct: 30,
+    };
+    const total = combineTotals([open, closed], [false, true]);
+    expect(total.portfolio_value + total.in_the_safe).toBe(1100);
+    expect(total.total_pl).toBe(400);
+    expect(total.total_pl_pct).toBe(20);
   });
 });
 

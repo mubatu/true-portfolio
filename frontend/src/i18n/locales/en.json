@@ -7,6 +7,7 @@
     "getStarted": "Get Started",
     "learnMore": "Learn More",
     "cancel": "Cancel",
+    "close": "Close",
     "create": "Create",
     "save": "Save",
     "delete": "Delete",
@@ -17,7 +18,8 @@
     "toggleTheme": "Toggle theme",
     "language": "Language",
     "mainNav": "Main menu",
-    "retry": "Try again"
+    "retry": "Try again",
+    "sectionLoadError": "This section couldn't be loaded."
   },
   "landing": {
     "hero": {
@@ -40,7 +42,8 @@
         "gold": "vs gold",
         "usd": "vs dollar"
       },
-      "ahead": "+{{value}} pts"
+      "ahead": "+{{value}} pts",
+      "sample": "Example"
     },
     "features": {
       "title": "Everything you need, on one calm screen",
@@ -64,7 +67,7 @@
         },
         "tefas": {
           "title": "TEFAS funds",
-          "description": "Add your funds too: upload the TEFAS Excel and the app does the rest."
+          "description": "Add your funds too: their prices come from TEFAS automatically."
         },
         "perStock": {
           "title": "Per-stock P/L",
@@ -97,7 +100,11 @@
       "title": "Top on Explore",
       "seeAll": "See all",
       "more_one": "{{count}} more portfolio on Explore",
-      "more_other": "{{count}} more portfolios on Explore"
+      "more_other": "{{count}} more portfolios on Explore",
+      "loading": "Loading live portfolios…",
+      "waking": "The server is waking up; live portfolios will be here shortly…",
+      "syncing": "Preparing the live portfolios' data…",
+      "error": "Live portfolios couldn't be loaded right now."
     }
   },
   "auth": {
@@ -178,8 +185,10 @@
       "title": "Some market data could not be loaded. Results may be incomplete.",
       "market_data_unavailable": "Market data for {{ticker}} could not be refreshed; the last stored data is shown.",
       "rights_issue_review": "A rights issue for {{ticker}} needs review; enter or confirm its terms in the Rights Issues section of the Transactions page.",
-      "fund_prices_outdated": "Fund prices for {{ticker}} are missing or out of date and couldn't be fetched from TEFAS; you can upload its TEFAS Excel in the Fund Prices section of the Transactions page."
+      "fund_prices_outdated": "Some fund prices for {{ticker}} are missing or out of date; TEFAS has not provided them yet. Results may be incomplete.",
+      "trades_after_end": "A trade in {{ticker}} is dated after the end date and is left out."
     },
+    "tradesAfterClose": "Today's trades in {{tickers}} are counted once the close is final, after 19:00.",
     "table": {
       "ticker": "Ticker",
       "qty": "Quantity",
@@ -305,7 +314,13 @@
     "realizedPl": "Realized P/L",
     "realizedPlSub": "From sales",
     "plEquation": "Money invested + realized P/L + net dividends + unrealized P/L = current total value. Realized P/L + net dividends + unrealized P/L = total P/L.",
-    "commissionNote": "The {{commission}} paid in commission is counted in the costs."
+    "commissionNote": "The {{commission}} paid in commission is counted in the costs.",
+    "closed": {
+      "title": "Closed on {{date}}",
+      "sold": "What it still held that day counts as sold at the day's close: {{tickers}}.",
+      "nothingHeld": "Everything was already sold; the analysis stops on that day.",
+      "reopen": "Remove the end date in Settings to reopen it."
+    }
   },
   "overview": {
     "title": "Overview",
@@ -313,7 +328,7 @@
     "experimentalExcluded": "{{count}} experimental excluded",
     "loadError": "Could not load the analysis of: {{names}}",
     "allocation": "Portfolio Allocation",
-    "footnote": "The unit price and returns are computed from the portfolios' combined daily value, with the effect of new money removed.",
+    "footnote": "The unit price and returns are computed from the portfolios' combined daily value, with the effect of new money removed. A closed portfolio counts until its end date; after it, its value is taken out as a withdrawal and its profit stays in the total.",
     "empty": {
       "title": "Nothing to summarize yet",
       "description": "The Overview adds up your portfolios that have trades. Create a portfolio and add its first buy.",
@@ -351,7 +366,21 @@
       "title": "Delete portfolio",
       "description": "The portfolio and all its trades are deleted for good."
     },
-    "short": "Settings"
+    "short": "Settings",
+    "end": {
+      "title": "End",
+      "label": "Close the portfolio",
+      "description": "From its end date on, whatever it still holds counts as sold at that day's close. Your trades are not changed; turn this off to reopen it.",
+      "dateLabel": "End date",
+      "closed": "Closed",
+      "ends": "Ends {{date}}",
+      "beforeTrade": "Its last trade is on {{date}}; the end date cannot be earlier.",
+      "invalid": "Pick a date from its last trade to 2100.",
+      "future": "It stays open until then and closes once that day's close is final.",
+      "allSold": "Nothing is held; the last sale was on {{date}}.",
+      "sellsAtClose": "What it holds on that day counts as sold at the day's close.",
+      "tradeAfterEnd": "A trade is dated after this end date. Pick a later date."
+    }
   },
   "explore": {
     "title": "Explore",
@@ -387,7 +416,9 @@
       "copied": "Link copied",
       "failed": "Could not copy",
       "text": "Take a look at how {{name}} has performed"
-    }
+    },
+    "horizonClosed": "{{start}} – {{end}} · {{duration}}",
+    "allocationAtEnd": "Allocation on its Last Day"
   },
   "myPortfolios": {
     "title": "My Portfolios",
@@ -468,6 +499,10 @@
       "commissionHint": "What your broker charges for this trade; 2 basis points = 0.02.",
       "commissionAmount": "Commission: ₺{{amount}}",
       "commissionInvalid": "Enter a rate between 0 and {{max}}%.",
+      "tickerInvalid": "Use letters and digits only, e.g. THYAO.",
+      "quantityInvalid": "Enter a quantity greater than 0.",
+      "priceInvalid": "Enter a price of 0 or more.",
+      "dateInvalid": "Pick a date between 1990 and today.",
       "rightsPriceLabel": "Sale Price per Right",
       "dateLabel": "Transaction Date",
       "fund": {
@@ -476,7 +511,8 @@
         "quantityLabel": "Units",
         "quantityPlaceholder": "Number of units",
         "priceLabel": "Unit Price"
-      }
+      },
+      "dateAfterEnd": "This portfolio ended on {{date}}. Change or remove its end date in Settings to add a later trade."
     },
     "editTransactionModal": {
       "title": "Edit Transaction"
@@ -563,27 +599,24 @@
   },
   "fundPrices": {
     "title": "Fund Prices",
-    "upload": "Upload Prices",
-    "hint": "Fund prices update from TEFAS automatically. If TEFAS can't be reached, or you need prices older than 5 years, download the fund's Excel from Fund Data on TEFAS and upload it here; a new file is merged with the old one.",
+    "hint": "Fund prices update from TEFAS automatically, going back up to 5 years.",
     "empty": "No funds yet. Add a buy; its prices come from TEFAS.",
     "range": "{{from}} – {{to}} · {{days}} days",
-    "missing": "No prices",
-    "form": {
-      "title": "Upload TEFAS Prices",
-      "hint": "TEFAS → Fund Data → pick the fund → Excel. Prices are shared by every portfolio holding the fund.",
-      "file": "Excel file",
-      "code": "Fund code",
-      "codeHint": "The file does not contain the fund code; it was filled from the file name, please check.",
-      "submit": "Upload"
+    "missing": "No prices"
+  },
+  "serverWake": {
+    "waking": {
+      "title": "Waking up the server",
+      "body": "The free server sleeps when it isn't used for a while. Starting it usually takes 30–60 seconds."
     },
-    "errors": {
-      "not_excel": "The file could not be read; choose the .xlsx downloaded from TEFAS.",
-      "no_price_table": "No Date / Price table found in the file.",
-      "no_prices": "The file has no prices.",
-      "bad_row": "The file has a row that could not be read.",
-      "invalid_fund_code": "The fund code must be 3 characters (e.g. IPB).",
-      "not_fund_portfolio": "Price upload is only for TEFAS portfolios.",
-      "file_too_large": "The file is too large; upload one fund's Excel."
-    }
+    "syncing": {
+      "title": "Preparing the data",
+      "body": "The server is up; prices are being updated and the analysis calculated."
+    },
+    "done": {
+      "title": "Ready"
+    },
+    "elapsed": "{{seconds}}s",
+    "progress": "Estimated progress"
   }
 }

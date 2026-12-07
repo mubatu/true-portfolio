@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/Modal';
+import { useFormatters } from '@/components/analysis/format';
 import { todayIso } from '@/lib/dates';
 import { DEFAULT_COMMISSION_RATE, type Transaction } from '@/services/portfolioService';
 
@@ -20,6 +21,10 @@ export interface TransactionFormValues {
 
 /** Commission rates above this (10%) are almost certainly a typo. */
 const MAX_COMMISSION_PCT = 10;
+/** Earliest trade date the database accepts. */
+const MIN_DATE = '1990-01-01';
+/** Code without its market suffix (THYAO, IPB); a suffix typed by hand is kept. */
+const TICKER_PATTERN = /^[A-Z0-9]+(\.[A-Z]+)?$/;
 
 /** 0.0002 → "0.02" without float noise like 0.015000000000000001. */
 const rateToPct = (rate: number) => String(Number((rate * 100).toPrecision(10)));
@@ -44,6 +49,7 @@ const INPUT_STYLE = { borderColor: 'hsl(var(--input))' };
 export function TransactionFormModal({
   title,
   isFund = false,
+  endDate = null,
   initial,
   isPending,
   error,
@@ -53,6 +59,8 @@ export function TransactionFormModal({
   title: string;
   /** A TEFAS fund portfolio: fund wording, no rights sales. */
   isFund?: boolean;
+  /** The portfolio's end date: no trade may be dated after it. */
+  endDate?: string | null;
   /** Prefilled fields; ticker in display form (without the market suffix). */
   initial?: {
     ticker?: string;
@@ -68,6 +76,8 @@ export function TransactionFormModal({
   onSubmit: (values: TransactionFormValues) => void;
 }) {
   const { t, i18n } = useTranslation();
+  // Only its date format is used; the currency does not matter.
+  const fmt = useFormatters('TRY');
   const [ticker, setTicker] = useState(initial?.ticker ?? '');
   const [operation, setOperation] = useState<Operation>(initial?.operation ?? 'buy');
   const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : '');
@@ -75,12 +85,23 @@ export function TransactionFormModal({
   const [commissionPct, setCommissionPct] = useState(
     rateToPct(initial?.commission_rate ?? DEFAULT_COMMISSION_RATE)
   );
-  const [date, setDate] = useState(initial?.date ?? todayIso());
+  // Latest allowed trade date: today, or the end date of a portfolio that has one.
+  const maxDate = endDate && endDate < todayIso() ? endDate : todayIso();
+  const [date, setDate] = useState(initial?.date ?? maxDate);
 
   const commissionValue = Number(commissionPct);
   const commissionValid =
     commissionPct.trim() !== '' && commissionValue >= 0 && commissionValue < MAX_COMMISSION_PCT;
-  const isComplete = Boolean(ticker && quantity && price && date && commissionValid);
+  // The submit button bypasses the browser's min/max checks, so check here
+  // (the database rejects these too, but with a generic error).
+  const tickerValid = TICKER_PATTERN.test(ticker);
+  const quantityValid = Number(quantity) > 0;
+  const priceValid = price.trim() !== '' && Number(price) >= 0;
+  const dateValid = date >= MIN_DATE && date <= maxDate;
+  const afterEnd = !!endDate && date > endDate;
+  const isComplete = Boolean(
+    ticker && quantity && price && date && tickerValid && quantityValid && priceValid && dateValid && commissionValid
+  );
   const gross = Number(quantity) * Number(price);
   const commissionAmount = commissionValid && gross > 0 ? (gross * commissionValue) / 100 : null;
   const isRightsSale = operation === 'rights_sale';
@@ -90,7 +111,7 @@ export function TransactionFormModal({
     e?.preventDefault();
     if (!isComplete || isPending) return;
     onSubmit({
-      ticker: ticker.toUpperCase(),
+      ticker: ticker.trim().toUpperCase(),
       operation,
       quantity: parseFloat(quantity),
       price: parseFloat(price),
@@ -121,12 +142,15 @@ export function TransactionFormModal({
             id="txn-ticker"
             type="text"
             value={ticker}
-            onChange={(e) => setTicker(e.target.value.toUpperCase())}
+            // Phone keyboards add trailing spaces; a ticker never has one.
+            onChange={(e) => setTicker(e.target.value.replace(/\s/g, '').toUpperCase())}
             placeholder={t(`${labels}.tickerPlaceholder`)}
             autoFocus={!initial?.ticker}
             className={`${INPUT_CLASS} uppercase`}
             style={INPUT_STYLE}
+            aria-invalid={ticker !== '' && !tickerValid}
           />
+          {ticker !== '' && !tickerValid && <FieldError>{t('portfolio.addTransactionModal.tickerInvalid')}</FieldError>}
         </Field>
 
         <Field label={t('portfolio.addTransactionModal.operationLabel')}>
@@ -173,7 +197,11 @@ export function TransactionFormModal({
               placeholder={t(`${labels}.quantityPlaceholder`)}
               className={INPUT_CLASS}
               style={INPUT_STYLE}
+              aria-invalid={quantity !== '' && !quantityValid}
             />
+            {quantity !== '' && !quantityValid && (
+              <FieldError>{t('portfolio.addTransactionModal.quantityInvalid')}</FieldError>
+            )}
           </Field>
           <Field
             id="txn-price"
@@ -193,7 +221,11 @@ export function TransactionFormModal({
               placeholder={t('portfolio.addTransactionModal.pricePlaceholder')}
               className={INPUT_CLASS}
               style={INPUT_STYLE}
+              aria-invalid={price !== '' && !priceValid}
             />
+            {price !== '' && !priceValid && (
+              <FieldError>{t('portfolio.addTransactionModal.priceInvalid')}</FieldError>
+            )}
           </Field>
         </div>
 
@@ -231,16 +263,27 @@ export function TransactionFormModal({
             id="txn-date"
             type="date"
             value={date}
-            max={todayIso()}
+            min={MIN_DATE}
+            max={maxDate}
             onChange={(e) => setDate(e.target.value)}
             className={INPUT_CLASS}
             style={INPUT_STYLE}
+            aria-invalid={date !== '' && !dateValid}
           />
+          {date !== '' && !dateValid && (
+            <FieldError>
+              {afterEnd
+                ? t('portfolio.addTransactionModal.dateAfterEnd', { date: endDate && fmt.date(endDate) })
+                : t('portfolio.addTransactionModal.dateInvalid')}
+            </FieldError>
+          )}
         </Field>
 
         {error && (
           <p className="text-sm" style={{ color: 'hsl(var(--destructive))' }}>
-            {error}
+            {error.includes('trade_after_portfolio_end')
+              ? t('portfolio.addTransactionModal.dateAfterEnd', { date: endDate && fmt.date(endDate) })
+              : error}
           </p>
         )}
 
@@ -259,5 +302,13 @@ function Field({ id, label, children }: { id?: string; label: string; children: 
       </label>
       {children}
     </div>
+  );
+}
+
+function FieldError({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-xs mt-1" style={{ color: 'hsl(var(--destructive))' }}>
+      {children}
+    </p>
   );
 }

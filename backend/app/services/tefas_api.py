@@ -2,8 +2,9 @@
 TEFAS fund prices from tefas.gov.tr's JSON API (the site's own backend
 since April 2026). Undocumented and rate limited (about 6 requests a
 minute), so each fund is asked at most once an hour (see market_data) and
-any failure pauses all requests for a while. Uploading TEFAS's Excel
-export (tefas.py) stays as the fallback.
+any failure pauses all requests for a while. TEFAS's Excel export
+(tefas.py) stays as the fallback, imported by the admin only with
+scripts/import_tefas_excel.py.
 
 One request returns a fund's daily prices for a fixed look-back of 1, 3,
 6, 12, 36 or 60 months; nothing older than five years is available.
@@ -44,19 +45,20 @@ def fetch_prices(fund_code: str, since: date, today: date) -> dict[date, Decimal
         body = response.json()
         if body.get("errorCode"):
             raise ValueError(body.get("errorMessage") or body["errorCode"])
-        rows = body.get("resultList") or []
+        # Parsed inside the try: the API is undocumented, and a changed
+        # format must pause requests like any other failure, not fail the
+        # analysis.
+        prices: dict[date, Decimal] = {}
+        for row in body.get("resultList") or []:
+            if row.get("fonKodu") != fund_code or not row.get("fiyat"):
+                continue
+            price = Decimal(str(row["fiyat"]))
+            if price.is_finite() and price > 0:
+                prices[date.fromisoformat(row["tarih"][:10])] = price
     except Exception as e:
         print(f"TEFAS fetch failed for {fund_code}: {e!r}")
         _paused_until = time.monotonic() + PAUSE_AFTER_FAILURE_SECONDS
         return None
-
-    prices: dict[date, Decimal] = {}
-    for row in rows:
-        if row.get("fonKodu") != fund_code or not row.get("fiyat"):
-            continue
-        price = Decimal(str(row["fiyat"]))
-        if price > 0:
-            prices[date.fromisoformat(row["tarih"][:10])] = price
     return prices
 
 

@@ -7,6 +7,7 @@
     "getStarted": "Hemen Başla",
     "learnMore": "Daha Fazla Bilgi",
     "cancel": "İptal",
+    "close": "Kapat",
     "create": "Oluştur",
     "save": "Kaydet",
     "delete": "Sil",
@@ -17,7 +18,8 @@
     "toggleTheme": "Temayı değiştir",
     "language": "Dil",
     "mainNav": "Ana menü",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "sectionLoadError": "Bu bölüm yüklenemedi."
   },
   "landing": {
     "hero": {
@@ -40,7 +42,8 @@
         "gold": "Altına göre",
         "usd": "Dolara göre"
       },
-      "ahead": "+{{value}} puan"
+      "ahead": "+{{value}} puan",
+      "sample": "Örnek"
     },
     "features": {
       "title": "İhtiyacın olan her şey, sade bir ekranda",
@@ -64,7 +67,7 @@
         },
         "tefas": {
           "title": "TEFAS fonları",
-          "description": "Fonlarını da ekle; TEFAS Excel'ini yükle, gerisini uygulama halletsin."
+          "description": "Fonlarını da ekle; fiyatları TEFAS'tan kendiliğinden gelir."
         },
         "perStock": {
           "title": "Hisse bazında K/Z",
@@ -96,7 +99,11 @@
     "showcase": {
       "title": "Keşfet'te öne çıkanlar",
       "seeAll": "Tümünü gör",
-      "more": "Keşfet'te {{count}} portföy daha var"
+      "more": "Keşfet'te {{count}} portföy daha var",
+      "loading": "Canlı portföyler yükleniyor…",
+      "waking": "Sunucu uyanıyor; canlı portföyler birazdan burada…",
+      "syncing": "Canlı portföylerin verileri hazırlanıyor…",
+      "error": "Canlı portföyler şu an yüklenemedi."
     }
   },
   "auth": {
@@ -177,8 +184,10 @@
       "title": "Bazı piyasa verileri yüklenemedi. Sonuçlar eksik olabilir.",
       "market_data_unavailable": "{{ticker}} için piyasa verisi güncellenemedi; kayıtlı son veriler gösteriliyor.",
       "rights_issue_review": "{{ticker}} için bir bedelli sermaye artırımı kaydı kontrol bekliyor; İşlemler sayfasındaki Bedelli bölümünden şartlarını gir veya onayla.",
-      "fund_prices_outdated": "{{ticker}} için fon fiyatları eksik veya güncel değil ve TEFAS'tan alınamadı; TEFAS'tan Excel'i indirip İşlemler sayfasındaki Fon Fiyatları bölümünden yükleyebilirsin."
+      "fund_prices_outdated": "{{ticker}} için bazı fon fiyatları eksik veya güncel değil; TEFAS bunları henüz vermedi. Sonuçlar eksik olabilir.",
+      "trades_after_end": "{{ticker}} için bitiş tarihinden sonraki bir işlem var; hesaba katılmadı."
     },
+    "tradesAfterClose": "{{tickers}} için bugünkü işlemler, kapanış kesinleşince (19:00'dan sonra) hesaba katılır.",
     "table": {
       "ticker": "Hisse",
       "qty": "Adet",
@@ -304,7 +313,13 @@
     "realizedPl": "Gerçekleşen K/Z",
     "realizedPlSub": "Satışlardan",
     "plEquation": "Yatırılan para + gerçekleşen K/Z + net temettü + gerçekleşmemiş K/Z = güncel toplam değer. Gerçekleşen K/Z + net temettü + gerçekleşmemiş K/Z = toplam K/Z.",
-    "commissionNote": "Ödenen {{commission}} komisyon maliyetlere dahildir."
+    "commissionNote": "Ödenen {{commission}} komisyon maliyetlere dahildir.",
+    "closed": {
+      "title": "{{date}} tarihinde kapandı",
+      "sold": "O gün elinde kalanlar günün kapanış fiyatından satılmış sayılır: {{tickers}}.",
+      "nothingHeld": "Hepsi zaten satılmıştı; analiz o günde biter.",
+      "reopen": "Yeniden açmak için Ayarlar'dan bitiş tarihini kaldır."
+    }
   },
   "overview": {
     "title": "Genel Bakış",
@@ -312,7 +327,7 @@
     "experimentalExcluded": "{{count}} deneysel portföy hariç",
     "loadError": "Şu portföylerin analizi yüklenemedi: {{names}}",
     "allocation": "Portföy Dağılımı",
-    "footnote": "Pay fiyatı ve getiriler, portföylerin günlük toplam değerinden para girişlerinin etkisi arındırılarak hesaplanır.",
+    "footnote": "Pay fiyatı ve getiriler, portföylerin günlük toplam değerinden para girişlerinin etkisi arındırılarak hesaplanır. Kapanan bir portföy bitiş tarihine kadar sayılır; sonrasında değeri çekilmiş kabul edilir, kâr/zararı toplamda kalır.",
     "empty": {
       "title": "Gösterilecek portföy yok",
       "description": "Genel Bakış, işlemi olan portföylerinin toplamını gösterir. Bir portföy oluşturup ilk alışını ekle.",
@@ -350,7 +365,21 @@
       "title": "Portföyü sil",
       "description": "Portföy ve tüm işlemleri kalıcı olarak silinir."
     },
-    "short": "Ayarlar"
+    "short": "Ayarlar",
+    "end": {
+      "title": "Bitiş",
+      "label": "Portföyü kapat",
+      "description": "Bitiş tarihinden itibaren elinde kalanlar o günün kapanış fiyatından satılmış sayılır. İşlemlerin değişmez; kapatmayı kaldırınca portföy yeniden açılır.",
+      "dateLabel": "Bitiş tarihi",
+      "closed": "Kapandı",
+      "ends": "{{date}} tarihinde kapanır",
+      "beforeTrade": "Son işlemi {{date}} tarihinde; bitiş tarihi daha önce olamaz.",
+      "invalid": "Son işlemden 2100'e kadar bir tarih seç.",
+      "future": "O güne kadar açık kalır, o günün kapanışı kesinleşince kapanır.",
+      "allSold": "Elde hisse yok; son satış {{date}} tarihinde.",
+      "sellsAtClose": "O gün elinde olanlar günün kapanış fiyatından satılmış sayılır.",
+      "tradeAfterEnd": "Bu bitiş tarihinden sonra bir işlem var. Daha sonraki bir tarih seç."
+    }
   },
   "explore": {
     "title": "Keşfet",
@@ -382,7 +411,9 @@
       "copied": "Bağlantı kopyalandı",
       "failed": "Kopyalanamadı",
       "text": "{{name}} portföyünün performansına göz at"
-    }
+    },
+    "horizonClosed": "{{start}} – {{end}} · {{duration}}",
+    "allocationAtEnd": "Son Günündeki Dağılım"
   },
   "myPortfolios": {
     "title": "Portföylerim",
@@ -462,6 +493,10 @@
       "commissionHint": "Aracı kurumunun bu işlem için aldığı oran; on binde 2 = 0,02.",
       "commissionAmount": "Komisyon: ₺{{amount}}",
       "commissionInvalid": "0 ile %{{max}} arasında bir oran gir.",
+      "tickerInvalid": "Yalnız harf ve rakam kullan, ör. THYAO.",
+      "quantityInvalid": "0'dan büyük bir adet gir.",
+      "priceInvalid": "0 veya daha büyük bir fiyat gir.",
+      "dateInvalid": "1990 ile bugün arasında bir tarih seç.",
       "rightsPriceLabel": "Hak Başına Satış Fiyatı",
       "dateLabel": "İşlem Tarihi",
       "fund": {
@@ -470,7 +505,8 @@
         "quantityLabel": "Pay Adedi",
         "quantityPlaceholder": "Pay adedi",
         "priceLabel": "Pay Fiyatı"
-      }
+      },
+      "dateAfterEnd": "Bu portföy {{date}} tarihinde kapandı. Daha sonraki bir işlem eklemek için Ayarlar'dan bitiş tarihini değiştir ya da kaldır."
     },
     "editTransactionModal": {
       "title": "İşlemi Düzenle"
@@ -557,27 +593,24 @@
   },
   "fundPrices": {
     "title": "Fon Fiyatları",
-    "upload": "Fiyat Yükle",
-    "hint": "Fon fiyatları TEFAS'tan kendiliğinden güncellenir. TEFAS'a ulaşılamazsa ya da 5 yıldan eski fiyat gerekirse Fon Verileri sayfasından fonun Excel'ini indirip buradan yükleyebilirsin; yeni dosya eskisiyle birleştirilir.",
+    "hint": "Fon fiyatları TEFAS'tan kendiliğinden güncellenir, en fazla 5 yıl geriye kadar.",
     "empty": "Henüz fon yok. Bir alış işlemi ekle; fiyatları TEFAS'tan gelir.",
     "range": "{{from}} – {{to}} · {{days}} gün",
-    "missing": "Fiyat yok",
-    "form": {
-      "title": "TEFAS Fiyatlarını Yükle",
-      "hint": "TEFAS → Fon Verileri → fonu seç → Excel. Fiyatlar fonu tutan tüm portföylerde kullanılır.",
-      "file": "Excel dosyası",
-      "code": "Fon kodu",
-      "codeHint": "Dosyanın içinde fon kodu yok; dosya adından dolduruldu, kontrol et.",
-      "submit": "Yükle"
+    "missing": "Fiyat yok"
+  },
+  "serverWake": {
+    "waking": {
+      "title": "Sunucu uyanıyor",
+      "body": "Ücretsiz sunucu bir süre kullanılmayınca uykuya geçiyor. Açılması genelde 30–60 saniye sürer."
     },
-    "errors": {
-      "not_excel": "Dosya okunamadı; TEFAS'tan indirilen .xlsx dosyasını seç.",
-      "no_price_table": "Dosyada Tarih / Fiyat tablosu bulunamadı.",
-      "no_prices": "Dosyada fiyat yok.",
-      "bad_row": "Dosyada okunamayan bir satır var.",
-      "invalid_fund_code": "Fon kodu 3 karakter olmalı (ör. IPB).",
-      "not_fund_portfolio": "Fiyat yükleme yalnızca TEFAS portföylerinde var.",
-      "file_too_large": "Dosya çok büyük; tek bir fonun Excel'ini yükle."
-    }
+    "syncing": {
+      "title": "Veriler hazırlanıyor",
+      "body": "Sunucu hazır; fiyatlar güncelleniyor ve analiz hesaplanıyor."
+    },
+    "done": {
+      "title": "Hazır"
+    },
+    "elapsed": "{{seconds}} sn",
+    "progress": "Tahmini ilerleme"
   }
 }

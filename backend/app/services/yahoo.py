@@ -77,10 +77,12 @@ def _parse_ticker(frame: pd.DataFrame, ticker: str) -> TickerHistory | None:
     if "Close" not in sub.columns:
         return None
 
+    # A zero, negative or infinite close is bad data (a suspended stock can
+    # show 0): it would divide by zero in rights detection or zero the TWR.
     closes = {
         _to_date(ts): Decimal(str(round(float(value), CLOSE_DECIMALS)))
         for ts, value in sub["Close"].items()
-        if pd.notna(value)
+        if pd.notna(value) and 0 < float(value) < float("inf")
     }
     if not closes:
         return None

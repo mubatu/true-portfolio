@@ -22,7 +22,7 @@ class MarketConfig:
     # the "dollar" comparison line and used to price gold in that currency.
     usd_ticker: str | None = None
     # "yahoo": synced daily; "tefas": fund prices from TEFAS's API (Yahoo has
-    # none), or from its Excel export the user uploads.
+    # none).
     price_source: str = "yahoo"
     # A weekday's closes count from this local time on (BIST closes at
     # 18:00; the margin covers the closing auction and Yahoo's delay).
@@ -50,8 +50,9 @@ MARKETS: dict[str, MarketConfig] = {
             (date(2024, 12, 22), Decimal("0.15")),
         ),
     ),
-    # TEFAS mutual funds. Prices come from TEFAS's API, or are uploaded from
-    # its "Fon Verileri" Excel export; funds pay no cash dividends and never
+    # TEFAS mutual funds. Prices come from TEFAS's API (older or missing ones
+    # can be imported from its "Fon Verileri" Excel export with
+    # scripts/import_tefas_excel.py); funds pay no cash dividends and never
     # split. Withholding
     # on fund gains (stopaj) is not modelled: returns are before tax.
     "TEFAS": MarketConfig(
@@ -86,6 +87,14 @@ def last_settled_day(market_code: str | None, now: datetime | None = None) -> da
     if local.weekday() < 5 and local.time() >= config.settles_at:
         return local.date()
     return local.date() - timedelta(days=1)
+
+
+def market_today(market_code: str | None = None, now: datetime | None = None) -> date:
+    """Today's date in the market's time zone. The server runs in UTC, where
+    ``date.today()`` is still yesterday until 03:00 in Istanbul."""
+    config = get_market_config(market_code) or MARKETS["BIST"]
+    tz = ZoneInfo(config.timezone)
+    return (now.astimezone(tz) if now else datetime.now(tz)).date()
 
 
 def uses_tefas_prices(ticker: str) -> bool:

@@ -61,3 +61,13 @@ def test_api_error_counts_as_failure(monkeypatch):
         200, json={"errorCode": "E1", "errorMessage": "boom", "resultList": None}, request=req
     ))
     assert tefas_api.fetch_prices("IPB", date(2026, 11, 1), TODAY) is None
+
+
+def test_changed_format_counts_as_failure(monkeypatch):
+    rows = [{"fonKodu": "IPB", "tarih": "05.11.2026", "fiyat": "0,705"}]
+    calls = respond(monkeypatch, lambda req: httpx.Response(
+        200, json={"errorCode": None, "resultList": rows}, request=req
+    ))
+    assert tefas_api.fetch_prices("IPB", date(2026, 11, 1), TODAY) is None
+    assert tefas_api.fetch_prices("KPC", date(2026, 11, 1), TODAY) is None
+    assert len(calls) == 1

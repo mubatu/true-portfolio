@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { plColor, type Formatters } from '@/components/analysis/format';
-import { ExperimentalBadge } from '@/components/portfolio/PortfolioFlags';
+import { ClosedBadge, ExperimentalBadge } from '@/components/portfolio/PortfolioFlags';
 import { Sparkline } from '@/components/portfolio/Sparkline';
 import type { PublicOwner, PublicPortfolioSummary } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -32,7 +32,7 @@ export function OwnerChip({ owner, size = 'sm' }: { owner: PublicOwner; size?: '
 /** One public portfolio on the Explore list; the whole card opens it. */
 export function ExploreCard({ portfolio: p, fmt }: { portfolio: PublicPortfolioSummary; fmt: Formatters }) {
   const { t } = useTranslation();
-  const horizon = useHorizon(fmt)(p.start_date, p.end_date);
+  const horizon = useHorizon(fmt)(p.start_date, p.end_date, p.closed);
   const periods = [
     ['1M', p.return_1m_pct],
     ['1Y', p.return_1y_pct],
@@ -53,6 +53,7 @@ export function ExploreCard({ portfolio: p, fmt }: { portfolio: PublicPortfolioS
           <div className="flex items-center flex-wrap gap-1.5 mt-1">
             <span className="rounded-md border px-1.5 py-px text-xs font-semibold text-muted-foreground">{p.market}</span>
             {p.is_experimental && <ExperimentalBadge />}
+            {p.closed && <ClosedBadge />}
           </div>
         </div>
         <ShareButton slug={p.slug} name={p.name} className="-mr-1.5 -mt-1" />
@@ -115,6 +116,7 @@ export function ExploreShowcaseCard({ portfolio: p, fmt }: { portfolio: PublicPo
           <div className="mt-1.5 flex items-center gap-2 min-w-0">
             <OwnerChip owner={p.owner} />
             {duration && <span className="shrink-0 text-xs text-muted-foreground">· {duration}</span>}
+            {p.closed && <ClosedBadge />}
           </div>
         </div>
         <div className="shrink-0 text-right">

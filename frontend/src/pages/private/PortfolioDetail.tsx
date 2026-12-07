@@ -22,7 +22,7 @@ import {
   deleteTransaction,
   type Transaction,
 } from '@/services/portfolioService';
-import { hasUploadedPrices, toDisplayTicker } from '@/config';
+import { isFundMarket, toDisplayTicker } from '@/config';
 import { PortfolioHeader } from '@/components/portfolio/PortfolioHeader';
 
 type FormState =
@@ -113,7 +113,7 @@ export function PortfolioDetail() {
 
   const activeMutation = form?.mode === 'edit' ? updateMutation : createMutation;
   const market = portfolio?.market ?? 'BIST';
-  const isFund = hasUploadedPrices(market);
+  const isFund = isFundMarket(market);
   // Fund buys carry no broker commission.
   const addForm: FormState = { mode: 'add', prefill: isFund ? { commission_rate: 0 } : undefined };
 
@@ -244,6 +244,7 @@ export function PortfolioDetail() {
         <TransactionFormModal
           key={formKey}
           isFund={isFund}
+          endDate={portfolio?.end_date}
           title={t(
             form.mode === 'edit'
               ? 'portfolio.editTransactionModal.title'

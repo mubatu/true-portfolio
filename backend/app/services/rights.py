@@ -188,7 +188,7 @@ def detect_restatement(
 
     Pattern: on overlapping days, stored/fresh is ≈ 1, then a constant
     ``g > 1`` for a run of days, then ≈ 1 again (or the overlap ends). A
-    split with ratio ≈ g in that place explains it instead and is ignored.
+    split in that place explains it instead and is ignored.
     """
     overlap = sorted(d for d in stored if d in fresh)
     if len(overlap) < 3:
@@ -215,10 +215,12 @@ def detect_restatement(
     else:
         ex_date, exact = _estimate_ex_date(fresh, last_restated), False
 
+    # Any split there explains the change, whatever ratio Yahoo reports for
+    # it: Yahoo sometimes restates closes with the right ratio but records a
+    # wrong one (TNZTP 2025: 763587 instead of 1.707; see split_corrections).
     split_window_end = ex_date if exact else max(fresh)
-    for split_date, split_ratio in fresh_splits.items():
-        if last_restated < split_date <= split_window_end and abs(split_ratio / g - 1) < Decimal("0.01"):
-            return None
+    if any(last_restated < split_date <= split_window_end for split_date in fresh_splits):
+        return None
 
     restated_from = (
         overlap[first_changed]

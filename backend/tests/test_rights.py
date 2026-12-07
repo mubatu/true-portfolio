@@ -148,6 +148,14 @@ def test_split_is_not_mistaken_for_rights_issue():
     assert detection is None
 
 
+def test_split_with_a_wrong_ratio_is_not_mistaken_for_rights_issue():
+    # TNZTP: closes restated by 1.707, but Yahoo's split event says 763587.
+    stored = {d: c * D("1.707") for d, c in REAL.items() if d < EX} | {
+        d: c for d, c in REAL.items() if d >= EX
+    }
+    assert detect_restatement(stored, REAL, fresh_splits={EX: D("763587.12")}) is None
+
+
 def test_ordinary_revisions_are_ignored():
     stored = dict(YAHOO)
     stored[date(2025, 12, 3)] = YAHOO[date(2025, 12, 3)] * D("1.03")  # one-off fix

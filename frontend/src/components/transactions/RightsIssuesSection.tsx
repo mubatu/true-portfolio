@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import { Loader2, Pencil, Plus, Ticket, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Panel, PanelHeader } from '@/components/ui/Panel';
+import { SectionLoadError } from '@/components/ui/SectionLoadError';
 import { Modal } from '@/components/ui/Modal';
 import { toDisplayTicker } from '@/config';
 import {
@@ -42,7 +43,7 @@ export function RightsIssuesSection({
   const [editing, setEditing] = useState<RightsIssue | 'new' | null>(null);
   const [toDelete, setToDelete] = useState<RightsIssue | null>(null);
 
-  const { data: issues = [], isLoading } = useQuery({
+  const { data: issues = [], isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['rights-issues', portfolioId],
     queryFn: () => getRightsIssues(portfolioId),
   });
@@ -100,6 +101,8 @@ export function RightsIssuesSection({
         <div className="flex justify-center py-6">
           <Loader2 className="h-5 w-5 animate-spin text-primary" />
         </div>
+      ) : isError ? (
+        <SectionLoadError onRetry={() => refetch()} isRetrying={isFetching} />
       ) : issues.length === 0 ? (
         <div
           className="rounded-lg border-2 border-dashed p-6 text-center text-sm"

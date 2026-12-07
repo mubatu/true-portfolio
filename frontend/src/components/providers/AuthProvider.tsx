@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { disableGoogleAutoSelect } from '@/lib/googleIdentity';
@@ -10,26 +10,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const queryClient = useQueryClient();
+  const lastUserId = useRef<string | null>(null);
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const apply = (session: Session | null) => {
+      // Cached queries hold the previous user's private data: clear them on
+      // sign-out and when another account signs in without signing out
+      // first (that fires only SIGNED_IN, and query keys are not per user).
+      const userId = session?.user.id ?? null;
+      if (lastUserId.current !== null && userId !== lastUserId.current) queryClient.clear();
+      lastUserId.current = userId;
       setSession(session);
       setUser(session?.user ?? null);
       setIsLoading(false);
-    });
+    };
 
-    // Listen for auth changes
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => apply(session))
+      // INITIAL_SESSION below still ends the loading state.
+      .catch(() => undefined);
+
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      // Cached queries hold the signed-out user's private data; the next
-      // account in this tab must not see them.
-      if (event === 'SIGNED_OUT') queryClient.clear();
-      setSession(session);
-      setUser(session?.user ?? null);
-      setIsLoading(false);
-    });
+    } = supabase.auth.onAuthStateChange((_event, session) => apply(session));
 
     return () => subscription.unsubscribe();
   }, [queryClient]);
@@ -47,7 +51,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     // Google must not pick this account by itself on the next sign-in.
     disableGoogleAutoSelect();
-    await supabase.auth.signOut();
+    // The default (global) sign-out calls the server first and, on a
+    // network error or timeout, returns the error but keeps the local
+    // session: the user would stay signed in. Fall back to a local one.
+    const { error } = await supabase.auth.signOut().catch((e: unknown) => ({ error: e }));
+    if (error) await supabase.auth.signOut({ scope: 'local' });
   };
 
   return (

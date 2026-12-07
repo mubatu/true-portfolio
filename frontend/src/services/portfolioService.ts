@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { apiClient } from '@/lib/api';
 import { type Market, toFullTicker } from '@/config';
+import { todayIso } from '@/lib/dates';
 export { analyzePortfolio } from '@/lib/api';
 
 export interface Portfolio {
@@ -14,8 +15,35 @@ export interface Portfolio {
   is_experimental?: boolean;
   /** Shown on Explore to everyone, as percentages only. */
   is_public?: boolean;
+  /** Last day of the portfolio (yyyy-mm-dd): from then on whatever it still
+   * holds counts as sold at that day's close. Null while it runs. */
+  end_date?: string | null;
   transaction_count?: number;
 }
+
+/** Latest end date the database accepts. */
+export const MAX_END_DATE = '2100-12-31';
+
+/** Date of the latest trade and whether anything is still held. */
+export function tradeSummary(transactions: Transaction[]): { lastTrade: string | null; holding: boolean } {
+  const held = new Map<string, number>();
+  let lastTrade: string | null = null;
+  for (const t of transactions) {
+    if (!lastTrade || t.date > lastTrade) lastTrade = t.date;
+    const quantity = t.adjusted_quantity ?? t.quantity;
+    const sign = t.operation === 'buy' ? 1 : t.operation === 'sell' ? -1 : 0;
+    held.set(t.ticker, (held.get(t.ticker) ?? 0) + sign * quantity);
+  }
+  return { lastTrade, holding: [...held.values()].some((q) => q > 1e-9) };
+}
+
+/** Whether an end date can be saved: none, or one from the last trade to MAX_END_DATE. */
+export const endDateValid = (value: string | null, lastTrade: string | null) =>
+  value === null || (value !== '' && value <= MAX_END_DATE && (!lastTrade || value >= lastTrade));
+
+/** Whether a portfolio has reached its end date. */
+export const isClosed = (portfolio: { end_date?: string | null }, today = todayIso()) =>
+  !!portfolio.end_date && portfolio.end_date <= today;
 
 /** ``rights_sale``: selling rüçhan rights (quantity = rights, price = per right). */
 export type TransactionOperation = 'buy' | 'sell' | 'rights_sale';
@@ -51,6 +79,7 @@ export interface CreatePortfolioInput extends PortfolioSettings {
 export interface UpdatePortfolioInput extends PortfolioSettings {
   id: number;
   name: string;
+  end_date: string | null;
 }
 
 export interface CreateTransactionInput {
@@ -208,6 +237,7 @@ export async function updatePortfolio(input: UpdatePortfolioInput): Promise<Port
       name: input.name,
       is_public: input.is_public,
       is_experimental: input.is_experimental,
+      end_date: input.end_date,
     })
     .eq('id', input.id)
     .eq('user_id', user.id)
@@ -339,7 +369,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     throw new Error('Portfolio not found');
   }
   const portfolioMarket = portfolio.market || 'BIST';
-  const fullTicker = toFullTicker(input.ticker.toUpperCase(), portfolioMarket);
+  const fullTicker = toFullTicker(input.ticker.trim().toUpperCase(), portfolioMarket);
   const adjusted = await getAdjustedValues(
     input.portfolio_id,
     fullTicker,
@@ -429,7 +459,7 @@ export async function updateTransaction(input: UpdateTransactionInput): Promise<
     throw new Error('Transaction not found');
   }
   const portfolioMarket = portfolio.market || 'BIST';
-  const fullTicker = toFullTicker(input.ticker.toUpperCase(), portfolioMarket);
+  const fullTicker = toFullTicker(input.ticker.trim().toUpperCase(), portfolioMarket);
   const adjusted = await getAdjustedValues(
     existingTransaction.portfolio_id,
     fullTicker,

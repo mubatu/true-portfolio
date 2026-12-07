@@ -89,6 +89,18 @@ def test_series_matches_totals_and_value_identity():
     assert d3["market_value"] == 6 * 116 + 5 * 39
 
 
+
+def test_trades_after_as_of_wait_for_their_day_to_settle():
+    # Before 19:00 on D3: as_of is D2, a D3 trade is already entered.
+    txns = [buy(D1, "AAA.IS", "10", "100"), buy(D3, "BBB.IS", "5", "40")]
+    prices = {**closes("AAA.IS", (D1, 101), (D2, 108)), **closes("BBB.IS", (D2, 41))}
+
+    result = build_analysis(txns, prices, [], [D1, D2], as_of=D2)
+    last = result["performance_series"]["points"][-1]
+    assert result["totals"]["total_invested"] == last["invested"] == 1000
+    assert result["totals"]["total_pl"] == last["total_pl"]
+    assert [p["ticker"] for p in result["positions"]] == ["AAA.IS"]
+
 def test_only_open_days_are_plotted_but_weekend_trades_count():
     saturday = date(2025, 3, 8)
     monday = date(2025, 3, 10)

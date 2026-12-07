@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Plus, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Clock, FlagTriangleRight, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InfoNote } from '@/components/ui/Panel';
 import { analyzePortfolio, getPortfolioBySlug } from '@/services/portfolioService';
@@ -18,7 +18,7 @@ import { ReturnsTable } from '@/components/analysis/ReturnsTable';
 import { AnalysisSkeleton } from '@/components/analysis/AnalysisSkeleton';
 import { useFormatters } from '@/components/analysis/format';
 import type { RangeKey } from '@/components/analysis/performance';
-import type { AnalysisWarning } from '@/components/analysis/types';
+import type { AnalysisWarning, PortfolioClosing } from '@/components/analysis/types';
 import { PortfolioHeader } from '@/components/portfolio/PortfolioHeader';
 
 export function PortfolioAnalyze() {
@@ -51,6 +51,20 @@ export function PortfolioAnalyze() {
   const loading = portfolioQuery.isLoading || analysisQuery.isLoading;
   const points = analysis?.performance_series.points ?? [];
   const hasTrades = (analysis?.positions.length ?? 0) > 0;
+  // Only trades from today, before the close: not empty, just not counted yet.
+  const onlyPendingTrades = !hasTrades && !!analysis?.warnings.some((w) => w.code === 'trades_after_close');
+
+  // A wrong slug or a deleted portfolio: the analysis query never runs.
+  if (portfolioQuery.isSuccess && portfolio === null) {
+    return (
+      <div className="container mx-auto px-4 py-6 md:py-8 max-w-7xl">
+        <PortfolioHeader portfolio={null} />
+        <div className="rounded-xl border p-8 text-center" style={{ borderColor: 'hsl(var(--border))' }}>
+          <p style={{ color: 'hsl(var(--muted-foreground))' }}>{t('portfolio.notFound')}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto px-4 py-6 md:py-8 max-w-7xl">
@@ -93,7 +107,11 @@ export function PortfolioAnalyze() {
         </div>
       )}
 
-      {analysis && !loading && !hasTrades && (
+      {analysis && !loading && onlyPendingTrades && (
+        <Warnings warnings={analysis.warnings} displayTicker={displayTicker} />
+      )}
+
+      {analysis && !loading && !hasTrades && !onlyPendingTrades && (
         <div className="rounded-2xl border-2 border-dashed p-10 text-center" style={{ borderColor: 'hsl(var(--border))' }}>
           <h2 className="text-lg font-semibold mb-1">{t('analyze.empty.title')}</h2>
           <p className="text-sm mb-5 max-w-md mx-auto" style={{ color: 'hsl(var(--muted-foreground))' }}>
@@ -110,6 +128,9 @@ export function PortfolioAnalyze() {
 
       {analysis && !loading && hasTrades && (
         <>
+          {analysis.closing?.closed && (
+            <ClosedNote closing={analysis.closing} fmt={fmt} displayTicker={displayTicker} />
+          )}
           <Warnings warnings={analysis.warnings} displayTicker={displayTicker} />
           <FundOverview points={points} totals={analysis.totals} dividends={analysis.dividends} fmt={fmt} />
           <FundChart points={points} fmt={fmt} range={range} onRangeChange={setRange} />
@@ -132,6 +153,35 @@ export function PortfolioAnalyze() {
   );
 }
 
+/** A closed portfolio: when it ended and what the closing sale sold. */
+function ClosedNote({
+  closing,
+  fmt,
+  displayTicker,
+}: {
+  closing: PortfolioClosing;
+  fmt: ReturnType<typeof useFormatters>;
+  displayTicker: (ticker: string) => string;
+}) {
+  const { t } = useTranslation();
+  const date = closing.end_date ? fmt.date(closing.end_date) : '';
+  const sold = closing.sales.map((s) => displayTicker(s.ticker));
+  return (
+    <div className="rounded-xl border p-4 mb-6 flex gap-3 text-sm" style={{ borderColor: 'hsl(var(--border))' }} role="status">
+      <FlagTriangleRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      <div>
+        <p className="font-medium">{t('analyze.closed.title', { date })}</p>
+        <p className="mt-0.5 text-muted-foreground">
+          {sold.length > 0
+            ? t('analyze.closed.sold', { tickers: sold.join(', ') })
+            : t('analyze.closed.nothingHeld')}{' '}
+          {t('analyze.closed.reopen')}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function Warnings({
   warnings,
   displayTicker,
@@ -140,8 +190,35 @@ function Warnings({
   displayTicker: (ticker: string) => string;
 }) {
   const { t } = useTranslation();
-  if (warnings.length === 0) return null;
+  // Today's trades before the close: a note, not a data problem.
+  const pending = warnings.filter((w) => w.code === 'trades_after_close').map((w) => displayTicker(w.ticker));
+  const problems = warnings.filter((w) => w.code !== 'trades_after_close');
 
+  return (
+    <>
+      {pending.length > 0 && (
+        <div
+          className="rounded-xl border p-4 mb-6 flex gap-3 text-sm"
+          style={{ borderColor: 'hsl(var(--border))' }}
+          role="status"
+        >
+          <Clock className="h-5 w-5 shrink-0 text-primary" />
+          <p>{t('analyze.tradesAfterClose', { tickers: pending.join(', ') })}</p>
+        </div>
+      )}
+      {problems.length > 0 && <Problems warnings={problems} displayTicker={displayTicker} />}
+    </>
+  );
+}
+
+function Problems({
+  warnings,
+  displayTicker,
+}: {
+  warnings: AnalysisWarning[];
+  displayTicker: (ticker: string) => string;
+}) {
+  const { t } = useTranslation();
   return (
     <div
       className="rounded-xl border p-4 mb-6 flex gap-3"

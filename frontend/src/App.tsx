@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, ThemeProvider } from '@/components/providers';
 import { PageLoader, ProtectedLayout } from '@/components/layout';
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { ServerWakeIndicator } from '@/components/layout/ServerWakeIndicator';
 import '@/i18n';
 import './index.css';
 
@@ -41,6 +42,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+        <ServerWakeIndicator />
         <BrowserRouter>
           <AuthProvider>
             <Suspense fallback={<PageLoader fullScreen />}>
