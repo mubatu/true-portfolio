@@ -1,14 +1,43 @@
 import axios from 'axios';
 import { supabase } from './supabase';
+import { configureHealthUrl, requestEnded, requestStarted } from './serverWake';
 import type { AnalysisResponse } from '@/components/analysis/types';
+
+declare module 'axios' {
+  interface InternalAxiosRequestConfig {
+    /** Id of this request in the server-wake tracker (lib/serverWake.ts). */
+    wakeId?: number;
+  }
+}
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
 // Create axios instance with base configuration
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
+  baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+// Every API request is tracked, so a slow one (the free server waking up,
+// or the day's first market data sync) is shown on whatever page is open.
+configureHealthUrl(API_URL);
+apiClient.interceptors.request.use((config) => {
+  config.wakeId = requestStarted();
+  return config;
+});
+apiClient.interceptors.response.use(
+  (response) => {
+    if (response.config.wakeId !== undefined) requestEnded(response.config.wakeId);
+    return response;
+  },
+  (error) => {
+    const id = axios.isAxiosError(error) ? error.config?.wakeId : undefined;
+    if (id !== undefined) requestEnded(id);
+    return Promise.reject(error);
+  }
+);
 
 // Request interceptor for adding auth token from Supabase
 apiClient.interceptors.request.use(

@@ -52,7 +52,7 @@ export function Explore() {
       ) : isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
           {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className="h-72 rounded-2xl border bg-muted/40 animate-pulse" />
+            <div key={i} className="skeleton-shimmer h-72 rounded-2xl border bg-muted/40" />
           ))}
         </div>
       ) : !portfolios?.length ? (

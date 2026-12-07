@@ -42,7 +42,8 @@
         "gold": "Altına göre",
         "usd": "Dolara göre"
       },
-      "ahead": "+{{value}} puan"
+      "ahead": "+{{value}} puan",
+      "sample": "Örnek"
     },
     "features": {
       "title": "İhtiyacın olan her şey, sade bir ekranda",
@@ -98,7 +99,11 @@
     "showcase": {
       "title": "Keşfet'te öne çıkanlar",
       "seeAll": "Tümünü gör",
-      "more": "Keşfet'te {{count}} portföy daha var"
+      "more": "Keşfet'te {{count}} portföy daha var",
+      "loading": "Canlı portföyler yükleniyor…",
+      "waking": "Sunucu uyanıyor; canlı portföyler birazdan burada…",
+      "syncing": "Canlı portföylerin verileri hazırlanıyor…",
+      "error": "Canlı portföyler şu an yüklenemedi."
     }
   },
   "auth": {
@@ -568,5 +573,20 @@
     "empty": "Henüz fon yok. Bir alış işlemi ekle; fiyatları TEFAS'tan gelir.",
     "range": "{{from}} – {{to}} · {{days}} gün",
     "missing": "Fiyat yok"
+  },
+  "serverWake": {
+    "waking": {
+      "title": "Sunucu uyanıyor",
+      "body": "Ücretsiz sunucu bir süre kullanılmayınca uykuya geçiyor. Açılması genelde 30–60 saniye sürer."
+    },
+    "syncing": {
+      "title": "Veriler hazırlanıyor",
+      "body": "Sunucu hazır; fiyatlar güncelleniyor ve analiz hesaplanıyor."
+    },
+    "done": {
+      "title": "Hazır"
+    },
+    "elapsed": "{{seconds}} sn",
+    "progress": "Tahmini ilerleme"
   }
 }

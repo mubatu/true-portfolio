@@ -141,3 +141,206 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Server wake-up indicator (components/layout/ServerWakeIndicator.tsx) ── */
+
+.wake-topline {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 70;
+  pointer-events: none;
+}
+.wake-topline-fill {
+  height: 100%;
+  background: hsl(var(--primary-fill));
+  box-shadow: 0 0 10px hsl(var(--primary-fill) / 0.7);
+  transition: width 0.3s ease-out;
+}
+
+.wake-card {
+  animation: wake-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.wake-card-done {
+  animation: wake-out 0.3s ease-in 0.9s forwards;
+}
+@keyframes wake-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.98);
+  }
+}
+@keyframes wake-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Progress bar: stripes moving along while it fills. */
+.wake-bar,
+.wake-bar-done {
+  background-color: hsl(var(--primary-fill));
+  transition: width 0.3s ease-out;
+}
+.wake-bar {
+  background-image: linear-gradient(
+    45deg,
+    rgb(255 255 255 / 0.22) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgb(255 255 255 / 0.22) 50%,
+    rgb(255 255 255 / 0.22) 75%,
+    transparent 75%
+  );
+  background-size: 16px 16px;
+  animation: wake-stripes 0.8s linear infinite;
+}
+.wake-bar-done {
+  background-color: hsl(var(--gain));
+}
+@keyframes wake-stripes {
+  to {
+    background-position: 16px 0;
+  }
+}
+
+/* Waking: rings going out from a breathing server icon, z's floating up. */
+.wake-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid hsl(var(--primary) / 0.45);
+  animation: wake-ring 2s ease-out infinite;
+}
+.wake-ring-2 {
+  animation-delay: 1s;
+}
+@keyframes wake-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+.wake-breathe {
+  animation: wake-breathe 2s ease-in-out infinite;
+}
+@keyframes wake-breathe {
+  50% {
+    transform: scale(0.88);
+    opacity: 0.7;
+  }
+}
+.wake-z {
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: hsl(var(--primary));
+  opacity: 0;
+  animation: wake-z 2.4s ease-in infinite;
+}
+.wake-z-2 {
+  font-size: 8px;
+  animation-delay: 1.2s;
+}
+@keyframes wake-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(7px, -12px);
+  }
+}
+
+/* Syncing: an equalizer of price bars. */
+.wake-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+}
+.wake-eq span {
+  width: 3px;
+  height: 40%;
+  border-radius: 2px;
+  background: hsl(var(--primary));
+  animation: wake-eq 0.9s ease-in-out infinite;
+}
+.wake-eq span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.wake-eq span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.wake-eq span:nth-child(4) {
+  animation-delay: 0.45s;
+}
+@keyframes wake-eq {
+  0%,
+  100% {
+    height: 30%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+.wake-pop {
+  animation: wake-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes wake-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* Skeleton cards: a soft light sweeping across. */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wake-card,
+  .wake-card-done,
+  .wake-bar,
+  .wake-breathe,
+  .wake-eq span,
+  .wake-pop,
+  .skeleton-shimmer::after {
+    animation: none;
+  }
+  .wake-ring,
+  .wake-z {
+    display: none;
+  }
+  .wake-eq span {
+    height: 60%;
+  }
+}

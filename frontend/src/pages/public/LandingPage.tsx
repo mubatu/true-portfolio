@@ -15,6 +15,7 @@ import {
   Scissors,
   Sparkles,
   TrendingUp,
+  RefreshCw,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ import { Header } from '@/components/layout';
 import { Logo } from '@/components/layout/Logo';
 import { useAuth } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useServerWake } from '@/hooks/useServerWake';
 import { getPublicPortfolios } from '@/lib/api';
 
 const FEATURES: { key: string; icon: LucideIcon }[] = [
@@ -168,17 +170,21 @@ const SHOWCASE_SIZE = 3;
 
 /**
  * The hero's right side: the best public portfolios from Explore, live.
- * Until there are any (or when they cannot be loaded) the made-up preview
- * stands in, so the hero is never empty.
+ * While they load (the free API server may be waking up) the cards say
+ * so; if they cannot be loaded there is a retry. Only when no portfolio is
+ * public does the made-up preview stand in, marked as an example.
  */
 function ExploreShowcase() {
   const { t } = useTranslation();
   const fmt = useFormatters('TRY');
   // The same query as the Explore page: opening it after this is instant.
-  const { data, isLoading } = useQuery({ queryKey: ['explore'], queryFn: getPublicPortfolios });
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+    queryKey: ['explore'],
+    queryFn: getPublicPortfolios,
+  });
   const top = data?.slice(0, SHOWCASE_SIZE) ?? [];
 
-  if (!isLoading && top.length === 0) return <HeroPreview />;
+  if (!isLoading && !isError && top.length === 0) return <HeroPreview />;
 
   return (
     <div className="relative">
@@ -207,12 +213,28 @@ function ExploreShowcase() {
           </Link>
         </div>
 
+        {isLoading && <ShowcaseLoadingNote />}
+
         <div className="mt-4 flex flex-col gap-3" aria-busy={isLoading}>
-          {isLoading
-            ? Array.from({ length: SHOWCASE_SIZE }, (_, i) => (
-                <div key={i} className="h-[212px] rounded-2xl border bg-muted/40 animate-pulse" />
-              ))
-            : top.map((p) => <ExploreShowcaseCard key={p.slug} portfolio={p} fmt={fmt} />)}
+          {isError && !isLoading ? (
+            <div
+              className="rounded-2xl border p-6 text-center"
+              style={{ borderColor: 'hsl(var(--destructive) / 0.4)', backgroundColor: 'hsl(var(--destructive) / 0.05)' }}
+              role="alert"
+            >
+              <p className="text-sm font-medium" style={{ color: 'hsl(var(--destructive))' }}>
+                {t('landing.showcase.error')}
+              </p>
+              <Button variant="outline" size="sm" className="mt-3 gap-1.5" onClick={() => refetch()} disabled={isFetching}>
+                <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
+                {t('common.retry')}
+              </Button>
+            </div>
+          ) : isLoading ? (
+            Array.from({ length: SHOWCASE_SIZE }, (_, i) => <ShowcaseCardSkeleton key={i} />)
+          ) : (
+            top.map((p) => <ExploreShowcaseCard key={p.slug} portfolio={p} fmt={fmt} />)
+          )}
         </div>
 
         {data && data.length > SHOWCASE_SIZE && (
@@ -221,6 +243,56 @@ function ExploreShowcase() {
           </p>
         )}
       </section>
+    </div>
+  );
+}
+
+/** What the live cards are waiting for, in a line under the title. */
+function ShowcaseLoadingNote() {
+  const { t } = useTranslation();
+  const { phase } = useServerWake();
+  const key = phase === 'waking' || phase === 'syncing' ? phase : 'loading';
+  return (
+    <p className="mt-3 px-1 text-xs text-muted-foreground inline-flex items-center gap-2" aria-live="polite">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+      </span>
+      {t(`landing.showcase.${key}`)}
+    </p>
+  );
+}
+
+/** Placeholder in the shape of ExploreShowcaseCard (same height). */
+function ShowcaseCardSkeleton() {
+  return (
+    <div className="skeleton-shimmer h-[212px] rounded-2xl border bg-card p-5 flex flex-col gap-4" aria-hidden="true">
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-2.5">
+          <div className="h-4 w-36 rounded bg-muted" />
+          <div className="flex items-center gap-2">
+            <div className="h-5 w-5 rounded-full bg-muted" />
+            <div className="h-3 w-24 rounded bg-muted" />
+          </div>
+        </div>
+        <div className="space-y-2 flex flex-col items-end">
+          <div className="h-7 w-20 rounded bg-muted" />
+          <div className="h-3 w-14 rounded bg-muted" />
+        </div>
+      </div>
+      <svg viewBox="0 0 300 64" className="h-16 w-full" preserveAspectRatio="none">
+        <path
+          d="M0,48 C30,44 45,52 70,40 S110,30 135,34 S175,22 200,26 S245,12 270,16 L300,10"
+          fill="none"
+          stroke="hsl(var(--muted))"
+          strokeWidth="3"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <div className="flex gap-5 border-t pt-3">
+        <div className="h-3 w-16 rounded bg-muted" />
+        <div className="h-3 w-16 rounded bg-muted" />
+      </div>
     </div>
   );
 }
@@ -254,7 +326,12 @@ function HeroPreview() {
       <div className="relative rounded-3xl border bg-card p-5 md:p-6 shadow-xl">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs text-muted-foreground">{t('landing.preview.unitPrice')}</p>
+            <p className="text-xs text-muted-foreground inline-flex items-center gap-2">
+              {t('landing.preview.unitPrice')}
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                {t('landing.preview.sample')}
+              </span>
+            </p>
             <p className="mt-1 text-4xl font-bold tabular-nums tracking-tight">{number.format(PATH.last)}</p>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold" style={{ backgroundColor: 'hsl(var(--gain) / 0.12)', color: 'hsl(var(--gain))' }}>
