@@ -101,8 +101,8 @@
       "seeAll": "Tümünü gör",
       "more": "Keşfet'te {{count}} portföy daha var",
       "loading": "Canlı portföyler yükleniyor…",
-      "waking": "Sunucu uyanıyor; canlı portföyler birazdan burada…",
-      "syncing": "Canlı portföylerin verileri hazırlanıyor…",
+      "waking": "Veriler güncelleniyor; canlı portföyler birazdan burada…",
+      "syncing": "Canlı portföylerin analizi hazırlanıyor…",
       "error": "Canlı portföyler şu an yüklenemedi."
     }
   },
@@ -600,12 +600,12 @@
   },
   "serverWake": {
     "waking": {
-      "title": "Sunucu uyanıyor",
-      "body": "Ücretsiz sunucu bir süre kullanılmayınca uykuya geçiyor. Açılması genelde 30–60 saniye sürer."
+      "title": "Veriler güncelleniyor",
+      "body": "En güncel piyasa verileri alınıyor. İlk açılışta bu biraz sürebilir, genelde bir dakikadan kısa."
     },
     "syncing": {
-      "title": "Veriler hazırlanıyor",
-      "body": "Sunucu hazır; fiyatlar güncelleniyor ve analiz hesaplanıyor."
+      "title": "Analiz hazırlanıyor",
+      "body": "Fiyatlar güncelleniyor ve analiz hesaplanıyor."
     },
     "done": {
       "title": "Hazır"

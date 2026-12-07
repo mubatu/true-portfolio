@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Server } from 'lucide-react';
+import { CheckCircle2, DatabaseZap } from 'lucide-react';
 import { useServerWake } from '@/hooks/useServerWake';
 import { estimateProgress, type WakePhase } from '@/lib/serverWake';
 
@@ -8,8 +8,9 @@ import { estimateProgress, type WakePhase } from '@/lib/serverWake';
 const SYNC_START = 0.08;
 
 /**
- * Shown on every page while an API request is slow: the free server
- * waking up, or the day's first market data sync. A thin bar along the top
+ * Shown on every page while an API request is slow: the server starting
+ * (Render's free plan sleeps when idle), or the day's first market data
+ * sync. The wording speaks only of data being updated. A thin bar along the top
  * of the window and a card under the header with what is happening, the
  * seconds waited and an estimated progress (styles in index.css, "wake-").
  */
@@ -120,16 +121,14 @@ function WakeIcon({ phase }: { phase: WakePhase }) {
       </div>
     );
   }
-  // A sleeping server: rings going out and z's floating away.
+  // Data being fetched: rings going out from a breathing database.
   return (
     <div className="relative h-10 w-10 shrink-0">
       <span className="wake-ring" />
       <span className="wake-ring wake-ring-2" />
       <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-        <Server className="wake-breathe h-5 w-5 text-primary" />
+        <DatabaseZap className="wake-breathe h-5 w-5 text-primary" />
       </div>
-      <span className="wake-z">z</span>
-      <span className="wake-z wake-z-2">z</span>
     </div>
   );
 }
