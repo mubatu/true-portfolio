@@ -418,7 +418,9 @@
       "text": "Take a look at how {{name}} has performed"
     },
     "horizonClosed": "{{start}} – {{end}} · {{duration}}",
-    "allocationAtEnd": "Allocation on its Last Day"
+    "allocationAtEnd": "Allocation on its Last Day",
+    "started": "Started {{start}}",
+    "spanClosed": "{{start}} – {{end}}"
   },
   "myPortfolios": {
     "title": "My Portfolios",
