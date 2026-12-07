@@ -45,19 +45,20 @@ def fetch_prices(fund_code: str, since: date, today: date) -> dict[date, Decimal
         body = response.json()
         if body.get("errorCode"):
             raise ValueError(body.get("errorMessage") or body["errorCode"])
-        rows = body.get("resultList") or []
+        # Parsed inside the try: the API is undocumented, and a changed
+        # format must pause requests like any other failure, not fail the
+        # analysis.
+        prices: dict[date, Decimal] = {}
+        for row in body.get("resultList") or []:
+            if row.get("fonKodu") != fund_code or not row.get("fiyat"):
+                continue
+            price = Decimal(str(row["fiyat"]))
+            if price.is_finite() and price > 0:
+                prices[date.fromisoformat(row["tarih"][:10])] = price
     except Exception as e:
         print(f"TEFAS fetch failed for {fund_code}: {e!r}")
         _paused_until = time.monotonic() + PAUSE_AFTER_FAILURE_SECONDS
         return None
-
-    prices: dict[date, Decimal] = {}
-    for row in rows:
-        if row.get("fonKodu") != fund_code or not row.get("fiyat"):
-            continue
-        price = Decimal(str(row["fiyat"]))
-        if price > 0:
-            prices[date.fromisoformat(row["tarih"][:10])] = price
     return prices
 
 

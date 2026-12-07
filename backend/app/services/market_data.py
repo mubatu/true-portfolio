@@ -42,7 +42,7 @@ from decimal import Decimal
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
-from app.core.markets import last_settled_day, uses_tefas_prices
+from app.core.markets import last_settled_day, market_today, uses_tefas_prices
 from app.services import rights, tefas_api, yahoo
 from app.services.rights import RightsIssue
 
@@ -95,7 +95,7 @@ def ensure_market_data(
     TEFAS could not be read keeps its prices and is not reported (the
     analysis warns when they get outdated).
     """
-    today = today or date.today()
+    today = today or market_today()
     settled = settled or today - timedelta(days=1)
     funds = {t: window for t, window in needs.items() if uses_tefas_prices(t)}
     needs = {t: window for t, window in needs.items() if t not in funds}
@@ -193,11 +193,21 @@ def _ensure_fund_prices(
             continue
         covered_from = min(need_from, window.covered_from) if window else need_from
         covered_through = max(prices)
+        # Funds have no price on weekends: a Friday price covers Saturday and
+        # Sunday too, or the fund would be asked again every hour until
+        # Monday's price comes out.
+        if covered_through >= _last_weekday(settled):
+            covered_through = max(covered_through, settled)
         if window is not None:
             covered_through = max(covered_through, window.covered_through)
         _store_fund_prices(db, ticker, prices, min(covered_from, covered_through), covered_through)
         synced.append(ticker)
     return synced
+
+
+def _last_weekday(day: date) -> date:
+    """``day``, or the Friday before it on a weekend."""
+    return day - timedelta(days=max(0, day.weekday() - 4))
 
 
 def _store_fund_prices(

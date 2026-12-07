@@ -7,6 +7,7 @@
     "getStarted": "Get Started",
     "learnMore": "Learn More",
     "cancel": "Cancel",
+    "close": "Close",
     "create": "Create",
     "save": "Save",
     "delete": "Delete",
@@ -17,7 +18,8 @@
     "toggleTheme": "Toggle theme",
     "language": "Language",
     "mainNav": "Main menu",
-    "retry": "Try again"
+    "retry": "Try again",
+    "sectionLoadError": "This section couldn't be loaded."
   },
   "landing": {
     "hero": {
@@ -180,6 +182,7 @@
       "rights_issue_review": "A rights issue for {{ticker}} needs review; enter or confirm its terms in the Rights Issues section of the Transactions page.",
       "fund_prices_outdated": "Some fund prices for {{ticker}} are missing or out of date; TEFAS has not provided them yet. Results may be incomplete."
     },
+    "tradesAfterClose": "Today's trades in {{tickers}} are counted once the close is final, after 19:00.",
     "table": {
       "ticker": "Ticker",
       "qty": "Quantity",
@@ -468,6 +471,10 @@
       "commissionHint": "What your broker charges for this trade; 2 basis points = 0.02.",
       "commissionAmount": "Commission: ₺{{amount}}",
       "commissionInvalid": "Enter a rate between 0 and {{max}}%.",
+      "tickerInvalid": "Use letters and digits only, e.g. THYAO.",
+      "quantityInvalid": "Enter a quantity greater than 0.",
+      "priceInvalid": "Enter a price of 0 or more.",
+      "dateInvalid": "Pick a date between 1990 and today.",
       "rightsPriceLabel": "Sale Price per Right",
       "dateLabel": "Transaction Date",
       "fund": {

@@ -22,6 +22,7 @@ from app.core.markets import (
     get_market_benchmark,
     get_market_config,
     last_settled_day,
+    market_today,
     uses_tefas_prices,
 )
 from app.services import analysis
@@ -137,7 +138,7 @@ def analyze_portfolio(db: Session, portfolio_id: int) -> dict:
         as_of=as_of,
         comparison_closes=comparison_closes,
     )
-    _sales_in_closing_basis(result["positions"], actions, date.today())
+    _sales_in_closing_basis(result["positions"], actions, market_today())
     rights_issues = _rights_summary(transactions, issues)
     warnings = [
         {"code": "market_data_unavailable", "ticker": ticker}
@@ -149,6 +150,10 @@ def analyze_portfolio(db: Session, portfolio_id: int) -> dict:
     ] + [
         {"code": "fund_prices_outdated", "ticker": ticker}
         for ticker in _outdated_fund_prices(transactions, closes, open_days)
+    ] + [
+        # Not an error: a note that today's trades count after the close.
+        {"code": "trades_after_close", "ticker": ticker}
+        for ticker in sorted({t.ticker for t in transactions if t.date > as_of})
     ]
     return {
         "portfolio_id": portfolio_id,
@@ -248,7 +253,7 @@ def add_rights_issue(
     transactions = _load_ledger_transactions(db, portfolio_id)
     if ticker not in {t.ticker for t in transactions}:
         raise InvalidRightsIssue("ticker_not_in_portfolio")
-    if ex_date > date.today():
+    if ex_date > market_today():
         raise InvalidRightsIssue("ex_date_in_future")
     if not (0 < ratio <= MAX_RIGHTS_RATIO) or subscription_price < 0:
         raise InvalidRightsIssue("invalid_terms")
@@ -256,7 +261,7 @@ def add_rights_issue(
     if held is None or held.quantity <= 0:
         raise InvalidRightsIssue("not_held_on_ex_date")
 
-    yesterday = date.today() - timedelta(days=1)
+    yesterday = market_today() - timedelta(days=1)
     ensure_market_data(db, {ticker: (ex_date - timedelta(days=30), yesterday)})
     save_rights_issue(db, ticker, ex_date, ratio, subscription_price)
     return next(
@@ -323,7 +328,7 @@ def calculate_adjusted_transaction_values(
     if uses_tefas_prices(ticker):  # funds never split
         return _quantize_quantity(quantity), _quantize_price(price), Decimal(1)
 
-    today = date.today()
+    today = market_today()
     ensure_market_data(db, {ticker: (txn_date, today)}, today=today)
     if ticker not in load_sync_windows(db, [ticker]):
         raise CorporateActionsUnavailable(ticker)
@@ -367,7 +372,7 @@ def refresh_portfolio_adjusted_prices(db: Session, portfolio_id: int) -> dict:
             "tickers_failed": [],
         }
 
-    as_of = date.today()
+    as_of = market_today()
     tickers = sorted({row[1] for row in rows})
     synced = load_sync_windows(db, tickers)
     actions = load_corporate_actions(db, [t for t in tickers if t in synced])

@@ -7,6 +7,7 @@
     "getStarted": "Hemen Başla",
     "learnMore": "Daha Fazla Bilgi",
     "cancel": "İptal",
+    "close": "Kapat",
     "create": "Oluştur",
     "save": "Kaydet",
     "delete": "Sil",
@@ -17,7 +18,8 @@
     "toggleTheme": "Temayı değiştir",
     "language": "Dil",
     "mainNav": "Ana menü",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "sectionLoadError": "Bu bölüm yüklenemedi."
   },
   "landing": {
     "hero": {
@@ -179,6 +181,7 @@
       "rights_issue_review": "{{ticker}} için bir bedelli sermaye artırımı kaydı kontrol bekliyor; İşlemler sayfasındaki Bedelli bölümünden şartlarını gir veya onayla.",
       "fund_prices_outdated": "{{ticker}} için bazı fon fiyatları eksik veya güncel değil; TEFAS bunları henüz vermedi. Sonuçlar eksik olabilir."
     },
+    "tradesAfterClose": "{{tickers}} için bugünkü işlemler, kapanış kesinleşince (19:00'dan sonra) hesaba katılır.",
     "table": {
       "ticker": "Hisse",
       "qty": "Adet",
@@ -462,6 +465,10 @@
       "commissionHint": "Aracı kurumunun bu işlem için aldığı oran; on binde 2 = 0,02.",
       "commissionAmount": "Komisyon: ₺{{amount}}",
       "commissionInvalid": "0 ile %{{max}} arasında bir oran gir.",
+      "tickerInvalid": "Yalnız harf ve rakam kullan, ör. THYAO.",
+      "quantityInvalid": "0'dan büyük bir adet gir.",
+      "priceInvalid": "0 veya daha büyük bir fiyat gir.",
+      "dateInvalid": "1990 ile bugün arasında bir tarih seç.",
       "rightsPriceLabel": "Hak Başına Satış Fiyatı",
       "dateLabel": "İşlem Tarihi",
       "fund": {

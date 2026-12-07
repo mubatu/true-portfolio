@@ -59,7 +59,7 @@ export interface DividendSummary {
 }
 
 export interface AnalysisWarning {
-  code: 'market_data_unavailable' | 'rights_issue_review' | 'fund_prices_outdated';
+  code: 'market_data_unavailable' | 'rights_issue_review' | 'fund_prices_outdated' | 'trades_after_close';
   ticker: string;
 }
 

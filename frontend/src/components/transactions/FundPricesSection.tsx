@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Database, Loader2 } from 'lucide-react';
 import { Panel, PanelHeader } from '@/components/ui/Panel';
+import { SectionLoadError } from '@/components/ui/SectionLoadError';
 import { toDisplayTicker } from '@/config';
 import { getFundPrices } from '@/lib/api';
 import { useTransactionFormatters } from './format';
@@ -15,7 +16,7 @@ export function FundPricesSection({ portfolioId, market }: { portfolioId: number
   const { t } = useTranslation();
   const fmt = useTransactionFormatters(market);
 
-  const { data: funds = [], isLoading } = useQuery({
+  const { data: funds = [], isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['fund-prices', portfolioId],
     queryFn: () => getFundPrices(portfolioId),
   });
@@ -33,6 +34,8 @@ export function FundPricesSection({ portfolioId, market }: { portfolioId: number
         <div className="flex justify-center py-6">
           <Loader2 className="h-5 w-5 animate-spin text-primary" />
         </div>
+      ) : isError ? (
+        <SectionLoadError onRetry={() => refetch()} isRetrying={isFetching} />
       ) : funds.length === 0 ? (
         <div
           className="rounded-lg border-2 border-dashed p-6 text-center text-sm"

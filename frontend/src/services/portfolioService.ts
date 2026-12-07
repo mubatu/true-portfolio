@@ -339,7 +339,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     throw new Error('Portfolio not found');
   }
   const portfolioMarket = portfolio.market || 'BIST';
-  const fullTicker = toFullTicker(input.ticker.toUpperCase(), portfolioMarket);
+  const fullTicker = toFullTicker(input.ticker.trim().toUpperCase(), portfolioMarket);
   const adjusted = await getAdjustedValues(
     input.portfolio_id,
     fullTicker,
@@ -429,7 +429,7 @@ export async function updateTransaction(input: UpdateTransactionInput): Promise<
     throw new Error('Transaction not found');
   }
   const portfolioMarket = portfolio.market || 'BIST';
-  const fullTicker = toFullTicker(input.ticker.toUpperCase(), portfolioMarket);
+  const fullTicker = toFullTicker(input.ticker.trim().toUpperCase(), portfolioMarket);
   const adjusted = await getAdjustedValues(
     existingTransaction.portfolio_id,
     fullTicker,

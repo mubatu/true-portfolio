@@ -197,6 +197,13 @@ def test_parse_batched_download_frame():
     assert history.pending is None
 
 
+def test_zero_and_infinite_closes_are_dropped():
+    index = pd.to_datetime(["2023-04-03", "2023-04-04", "2023-04-05"])
+    columns = pd.MultiIndex.from_product([["SUSP.IS"], ["Close"]])
+    frame = pd.DataFrame([[12.5], [0.0], [float("inf")]], index=index, columns=columns)
+    assert yahoo._parse_ticker(frame, "SUSP.IS").closes == {date(2023, 4, 3): D("12.5")}
+
+
 def test_traded_day_without_a_close_is_pending():
     # Yahoo on 4 Nov 2026 at night: 3 Nov has an open but no close yet.
     # 29 Oct (holiday) is in the batched frame for other markets, all empty.
@@ -371,3 +378,35 @@ def test_unsettled_today_is_not_requested(sync_env):
     sync_env["windows"]["AAA.IS"] = SyncWindow(date(2025, 1, 2), YESTERDAY)
     market_data.ensure_market_data(None, {"AAA.IS": (date(2025, 3, 1), TODAY)}, today=TODAY)
     assert sync_env["downloads"] == []
+
+
+def test_friday_price_covers_the_weekend(sync_env):
+    # Monday morning: Sunday is the last settled day, Friday the last price.
+    friday, sunday, monday = date(2026, 10, 30), date(2026, 11, 1), date(2026, 11, 2)
+    needs = {"IPB.TEFAS": (date(2025, 3, 1), sunday)}
+    sync_env["windows"]["IPB.TEFAS"] = SyncWindow(date(2025, 3, 1), date(2026, 10, 29), LONG_AGO)
+    sync_env["fund_prices"]["IPB"] = {date(2026, 10, 29): D("0.70"), friday: D("0.71")}
+    market_data.ensure_market_data(None, needs, today=monday, settled=sunday)
+    assert sync_env["fund_stored"]["IPB.TEFAS"][:2] == (date(2025, 3, 1), sunday)
+
+    # Covered through Sunday: no further request until Monday's price is due.
+    sync_env["windows"]["IPB.TEFAS"] = SyncWindow(date(2025, 3, 1), sunday, LONG_AGO)
+    sync_env["fund_fetches"].clear()
+    market_data.ensure_market_data(None, needs, today=monday, settled=sunday)
+    assert sync_env["fund_fetches"] == []
+
+
+def test_missing_friday_price_is_not_covered_by_the_weekend(sync_env):
+    sunday = date(2026, 11, 1)
+    needs = {"IPB.TEFAS": (date(2025, 3, 1), sunday)}
+    sync_env["windows"]["IPB.TEFAS"] = SyncWindow(date(2025, 3, 1), date(2026, 10, 28), LONG_AGO)
+    sync_env["fund_prices"]["IPB"] = {date(2026, 10, 29): D("0.70")}
+    market_data.ensure_market_data(None, needs, today=sunday, settled=sunday)
+    assert sync_env["fund_stored"]["IPB.TEFAS"][:2] == (date(2025, 3, 1), date(2026, 10, 29))
+
+
+def test_market_today_is_istanbul_date():
+    from app.core.markets import market_today
+
+    # 22:30 UTC on 1 Dec is already 2 Dec in Istanbul.
+    assert market_today("BIST", datetime(2026, 12, 1, 22, 30, tzinfo=timezone.utc)) == date(2026, 12, 2)

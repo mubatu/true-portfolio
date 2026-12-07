@@ -89,6 +89,14 @@ def last_settled_day(market_code: str | None, now: datetime | None = None) -> da
     return local.date() - timedelta(days=1)
 
 
+def market_today(market_code: str | None = None, now: datetime | None = None) -> date:
+    """Today's date in the market's time zone. The server runs in UTC, where
+    ``date.today()`` is still yesterday until 03:00 in Istanbul."""
+    config = get_market_config(market_code) or MARKETS["BIST"]
+    tz = ZoneInfo(config.timezone)
+    return (now.astimezone(tz) if now else datetime.now(tz)).date()
+
+
 def uses_tefas_prices(ticker: str) -> bool:
     """True for fund tickers: priced from TEFAS, never sent to Yahoo."""
     return any(
