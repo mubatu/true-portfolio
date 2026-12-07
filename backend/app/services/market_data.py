@@ -26,8 +26,9 @@ one: a constant factor up to some day with no split there is a silent
 rights-issue restatement, recorded in ``rights_issues``.
 
 TEFAS funds are not on Yahoo. Their prices come from TEFAS's API
-(tefas_api) and are merged into ``market_prices`` like an Excel upload:
-days TEFAS no longer returns (older than five years) are kept. A fund's
+(tefas_api) and are merged into ``market_prices``: days TEFAS no longer
+returns (older than five years) are kept, and so are prices imported
+from TEFAS's Excel export (scripts/import_tefas_excel.py). A fund's
 window ends at its last price, so a day TEFAS has not published yet is
 asked again the same way.
 
@@ -335,9 +336,10 @@ def _store_history(
     return True
 
 
-def save_uploaded_closes(db: Session, ticker: str, closes: dict[date, Decimal]) -> None:
-    """Merge uploaded closes into ``market_prices`` (a day already stored is
-    overwritten; days outside the file are kept). One transaction."""
+def save_imported_closes(db: Session, ticker: str, closes: dict[date, Decimal]) -> None:
+    """Merge imported closes into ``market_prices`` (a day already stored is
+    overwritten; days outside the file are kept). One transaction. Only the
+    admin import script calls this; users cannot write shared prices."""
     if not closes:
         return
     try:

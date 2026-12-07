@@ -24,7 +24,7 @@ from app.core.markets import (
     last_settled_day,
     uses_tefas_prices,
 )
-from app.services import analysis, tefas
+from app.services import analysis
 from app.services.ledger import DividendEvent, LedgerTransaction, replay
 from app.services.market_data import (
     adjust_unadjusted_closes,
@@ -36,7 +36,6 @@ from app.services.market_data import (
     load_rights_issues,
     load_sync_windows,
     save_rights_issue,
-    save_uploaded_closes,
     split_factor_between_dates,
 )
 from app.services.rights import RightsIssue, correct_closes, correct_dividend
@@ -169,31 +168,12 @@ def analyze_portfolio(db: Session, portfolio_id: int) -> dict:
 FUND_PRICES_MAX_MISSING_DAYS = 2
 
 
-def upload_fund_prices(
-    db: Session, portfolio_id: int, fund_code: str, content: bytes
-) -> dict:
-    """Store a fund's daily prices from a TEFAS Excel export.
-
-    Raises ``tefas.InvalidFundPrices`` for a non-fund portfolio, a bad
-    fund code or an unreadable file.
-    """
-    config = get_market_config(_portfolio_market(db, portfolio_id))
-    if config is None or config.price_source != "tefas":
-        raise tefas.InvalidFundPrices("not_fund_portfolio")
-    ticker = tefas.normalize_fund_code(fund_code) + config.yfinance_suffix
-    prices = tefas.parse_price_export(content)
-    save_uploaded_closes(db, ticker, prices)
-    return next(r for r in list_fund_prices(db, portfolio_id, [ticker]) if r["ticker"] == ticker)
-
-
-def list_fund_prices(
-    db: Session, portfolio_id: int, extra_tickers: list[str] | None = None
-) -> list[dict]:
+def list_fund_prices(db: Session, portfolio_id: int) -> list[dict]:
     """Stored price range of each fund of the portfolio."""
     tickers = {
         t.ticker for t in _load_ledger_transactions(db, portfolio_id)
         if uses_tefas_prices(t.ticker)
-    } | set(extra_tickers or [])
+    }
     ranges = load_price_ranges(db, sorted(tickers))
     return [
         {

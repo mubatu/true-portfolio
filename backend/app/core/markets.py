@@ -22,7 +22,7 @@ class MarketConfig:
     # the "dollar" comparison line and used to price gold in that currency.
     usd_ticker: str | None = None
     # "yahoo": synced daily; "tefas": fund prices from TEFAS's API (Yahoo has
-    # none), or from its Excel export the user uploads.
+    # none).
     price_source: str = "yahoo"
     # A weekday's closes count from this local time on (BIST closes at
     # 18:00; the margin covers the closing auction and Yahoo's delay).
@@ -50,8 +50,9 @@ MARKETS: dict[str, MarketConfig] = {
             (date(2024, 12, 22), Decimal("0.15")),
         ),
     ),
-    # TEFAS mutual funds. Prices come from TEFAS's API, or are uploaded from
-    # its "Fon Verileri" Excel export; funds pay no cash dividends and never
+    # TEFAS mutual funds. Prices come from TEFAS's API (older or missing ones
+    # can be imported from its "Fon Verileri" Excel export with
+    # scripts/import_tefas_excel.py); funds pay no cash dividends and never
     # split. Withholding
     # on fund gains (stopaj) is not modelled: returns are before tax.
     "TEFAS": MarketConfig(

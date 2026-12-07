@@ -11,7 +11,8 @@ The export (one fund per file) is a single sheet:
     <date> | <price>       ← rows, any order; 0 before the fund existed
 
 The fund code is not in the file (only in its name), so the caller
-supplies it.
+supplies it. Used only by the admin import script
+(scripts/import_tefas_excel.py); users cannot upload prices.
 """
 
 import re
@@ -28,7 +29,7 @@ MAX_HEADER_ROW = 20
 
 
 class InvalidFundPrices(ValueError):
-    """Rejected upload; the message is a code safe to show."""
+    """Unreadable export or bad fund code; the message is a short code."""
 
 
 def parse_price_export(content: bytes) -> dict[date, Decimal]:

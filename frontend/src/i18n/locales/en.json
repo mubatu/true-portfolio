@@ -64,7 +64,7 @@
         },
         "tefas": {
           "title": "TEFAS funds",
-          "description": "Add your funds too: upload the TEFAS Excel and the app does the rest."
+          "description": "Add your funds too: their prices come from TEFAS automatically."
         },
         "perStock": {
           "title": "Per-stock P/L",
@@ -178,7 +178,7 @@
       "title": "Some market data could not be loaded. Results may be incomplete.",
       "market_data_unavailable": "Market data for {{ticker}} could not be refreshed; the last stored data is shown.",
       "rights_issue_review": "A rights issue for {{ticker}} needs review; enter or confirm its terms in the Rights Issues section of the Transactions page.",
-      "fund_prices_outdated": "Fund prices for {{ticker}} are missing or out of date and couldn't be fetched from TEFAS; you can upload its TEFAS Excel in the Fund Prices section of the Transactions page."
+      "fund_prices_outdated": "Some fund prices for {{ticker}} are missing or out of date; TEFAS has not provided them yet. Results may be incomplete."
     },
     "table": {
       "ticker": "Ticker",
@@ -563,27 +563,9 @@
   },
   "fundPrices": {
     "title": "Fund Prices",
-    "upload": "Upload Prices",
-    "hint": "Fund prices update from TEFAS automatically. If TEFAS can't be reached, or you need prices older than 5 years, download the fund's Excel from Fund Data on TEFAS and upload it here; a new file is merged with the old one.",
+    "hint": "Fund prices update from TEFAS automatically, going back up to 5 years.",
     "empty": "No funds yet. Add a buy; its prices come from TEFAS.",
     "range": "{{from}} – {{to}} · {{days}} days",
-    "missing": "No prices",
-    "form": {
-      "title": "Upload TEFAS Prices",
-      "hint": "TEFAS → Fund Data → pick the fund → Excel. Prices are shared by every portfolio holding the fund.",
-      "file": "Excel file",
-      "code": "Fund code",
-      "codeHint": "The file does not contain the fund code; it was filled from the file name, please check.",
-      "submit": "Upload"
-    },
-    "errors": {
-      "not_excel": "The file could not be read; choose the .xlsx downloaded from TEFAS.",
-      "no_price_table": "No Date / Price table found in the file.",
-      "no_prices": "The file has no prices.",
-      "bad_row": "The file has a row that could not be read.",
-      "invalid_fund_code": "The fund code must be 3 characters (e.g. IPB).",
-      "not_fund_portfolio": "Price upload is only for TEFAS portfolios.",
-      "file_too_large": "The file is too large; upload one fund's Excel."
-    }
+    "missing": "No prices"
   }
 }

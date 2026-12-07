@@ -2,8 +2,9 @@
 TEFAS fund prices from tefas.gov.tr's JSON API (the site's own backend
 since April 2026). Undocumented and rate limited (about 6 requests a
 minute), so each fund is asked at most once an hour (see market_data) and
-any failure pauses all requests for a while. Uploading TEFAS's Excel
-export (tefas.py) stays as the fallback.
+any failure pauses all requests for a while. TEFAS's Excel export
+(tefas.py) stays as the fallback, imported by the admin only with
+scripts/import_tefas_excel.py.
 
 One request returns a fund's daily prices for a fixed look-back of 1, 3,
 6, 12, 36 or 60 months; nothing older than five years is available.

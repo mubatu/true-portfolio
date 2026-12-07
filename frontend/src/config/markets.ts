@@ -11,8 +11,8 @@ export interface MarketConfig {
   currency: string;    // ISO 4217 currency code
   country: string;     // For future use (flags, etc.)
   suffix: string;      // yfinance exchange suffix (e.g. '.IS' for Istanbul)
-  /** Prices come from uploaded files (TEFAS Excel), not Yahoo. */
-  uploadedPrices?: boolean;
+  /** Mutual funds: prices come from TEFAS, not Yahoo. */
+  fundPrices?: boolean;
 }
 
 export const MARKETS: MarketConfig[] = [
@@ -29,7 +29,7 @@ export const MARKETS: MarketConfig[] = [
     currency: 'TRY',
     country: 'TR',
     suffix: '.TEFAS',
-    uploadedPrices: true,
+    fundPrices: true,
   },
   // Future markets:
   // { value: 'NYSE', label: 'NYSE (New York Stock Exchange)', currency: 'USD', country: 'US', suffix: '' },
@@ -51,9 +51,9 @@ export const getMarketConfig = (marketCode: string): MarketConfig | undefined =>
   return MARKETS.find((m) => m.value === marketCode);
 };
 
-/** True for markets whose prices the user uploads (TEFAS funds). */
-export const hasUploadedPrices = (marketCode: string): boolean =>
-  Boolean(getMarketConfig(marketCode)?.uploadedPrices);
+/** True for fund markets (TEFAS), priced from TEFAS instead of Yahoo. */
+export const isFundMarket = (marketCode: string): boolean =>
+  Boolean(getMarketConfig(marketCode)?.fundPrices);
 
 /**
  * Get the yfinance suffix for a market (e.g. '.IS' for BIST)
