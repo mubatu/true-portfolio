@@ -205,7 +205,7 @@ body {
   }
 }
 
-/* Waking: rings going out from a breathing server icon, z's floating up. */
+/* Waking: rings going out from a breathing data icon. */
 .wake-ring {
   position: absolute;
   inset: 0;
@@ -235,35 +235,6 @@ body {
     opacity: 0.7;
   }
 }
-.wake-z {
-  position: absolute;
-  right: -3px;
-  top: -2px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  color: hsl(var(--primary));
-  opacity: 0;
-  animation: wake-z 2.4s ease-in infinite;
-}
-.wake-z-2 {
-  font-size: 8px;
-  animation-delay: 1.2s;
-}
-@keyframes wake-z {
-  0% {
-    opacity: 0;
-    transform: translate(0, 4px);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(7px, -12px);
-  }
-}
-
 /* Syncing: an equalizer of price bars. */
 .wake-eq {
   display: flex;
@@ -336,8 +307,7 @@ body {
   .skeleton-shimmer::after {
     animation: none;
   }
-  .wake-ring,
-  .wake-z {
+  .wake-ring {
     display: none;
   }
   .wake-eq span {
