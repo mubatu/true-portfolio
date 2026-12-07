@@ -88,8 +88,8 @@ export function ExploreCard({ portfolio: p, fmt }: { portfolio: PublicPortfolioS
 }
 
 /**
- * A public portfolio as the landing page features it: name, owner and
- * age with the since-start return beside them, its unit price trend
+ * A public portfolio as the landing page features it: name and owner with
+ * the since-start return beside them and how long it ran under it, its unit price trend
  * across the card and the last month and year below. The whole card
  * opens it.
  */
@@ -115,7 +115,6 @@ export function ExploreShowcaseCard({ portfolio: p, fmt }: { portfolio: PublicPo
           </h3>
           <div className="mt-1.5 flex items-center gap-2 min-w-0">
             <OwnerChip owner={p.owner} />
-            {duration && <span className="shrink-0 text-xs text-muted-foreground">· {duration}</span>}
             {p.closed && <ClosedBadge />}
           </div>
         </div>
@@ -123,7 +122,7 @@ export function ExploreShowcaseCard({ portfolio: p, fmt }: { portfolio: PublicPo
           <p className="text-3xl font-bold tabular-nums tracking-tight" style={{ color: plColor(p.return_pct ?? 0) }}>
             {p.return_pct != null ? fmt.pct(p.return_pct) : '—'}
           </p>
-          <p className="text-xs text-muted-foreground">{t('explore.sinceStart')}</p>
+          <p className="text-xs text-muted-foreground">{duration ?? t('explore.sinceStart')}</p>
         </div>
       </div>
 
