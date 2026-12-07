@@ -16,7 +16,7 @@ import { plColor, useFormatters } from '@/components/analysis/format';
 import { unitPrice, type RangeKey } from '@/components/analysis/performance';
 import { OwnerChip } from '@/components/explore/ExploreParts';
 import { ShareButton } from '@/components/explore/ShareButton';
-import { useHorizon } from '@/components/explore/useHorizon';
+import { useDuration, useSpan } from '@/components/explore/useHorizon';
 import { allocationAsPositions, toPerformancePoints } from '@/components/explore/publicData';
 import { ClosedBadge, ExperimentalBadge } from '@/components/portfolio/PortfolioFlags';
 import { toDisplayTicker } from '@/config';
@@ -34,7 +34,8 @@ export function ExplorePortfolio() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useTranslation();
   const fmt = useFormatters('TRY');
-  const horizonOf = useHorizon(fmt);
+  const spanOf = useSpan(fmt);
+  const durationOf = useDuration();
   const { isAuthenticated } = useAuth();
   const [range, setRange] = useState<RangeKey>('ALL');
 
@@ -104,7 +105,7 @@ export function ExplorePortfolio() {
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
                 <OwnerChip owner={data.owner} size="md" />
-                <span className="text-sm text-muted-foreground">{horizonOf(data.start_date, data.end_date, data.closed)}</span>
+                <span className="text-sm text-muted-foreground">{spanOf(data.start_date, data.end_date, data.closed)}</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -130,7 +131,9 @@ export function ExplorePortfolio() {
                 </div>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">{t('explore.sinceStart')}</p>
+                <p className="text-sm text-muted-foreground">
+                  {durationOf(data.start_date, data.end_date) ?? t('explore.sinceStart')}
+                </p>
                 <p className="text-2xl font-bold tabular-nums mt-1" style={{ color: plColor(last.twr_pct) }}>
                   {fmt.pct(last.twr_pct)}
                 </p>

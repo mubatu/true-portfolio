@@ -395,7 +395,6 @@
     },
     "anonymous": "İsimsiz",
     "sinceStart": "Başlangıçtan beri",
-    "horizon": "Başlangıç {{start}} · {{duration}}",
     "duration": {
       "years": "{{count}} yıl",
       "months": "{{count}} ay",
@@ -412,7 +411,6 @@
       "failed": "Kopyalanamadı",
       "text": "{{name}} portföyünün performansına göz at"
     },
-    "horizonClosed": "{{start}} – {{end}} · {{duration}}",
     "allocationAtEnd": "Son Günündeki Dağılım",
     "started": "Başlangıç {{start}}",
     "spanClosed": "{{start}} – {{end}}"
