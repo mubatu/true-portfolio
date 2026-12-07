@@ -6,7 +6,7 @@ import { Sparkline } from '@/components/portfolio/Sparkline';
 import type { PublicOwner, PublicPortfolioSummary } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { ShareButton } from './ShareButton';
-import { useDuration, useHorizon } from './useHorizon';
+import { useDuration, useSpan } from './useHorizon';
 
 /** Who shared it: initials avatar and "Batuhan B.". */
 export function OwnerChip({ owner, size = 'sm' }: { owner: PublicOwner; size?: 'sm' | 'md' }) {
@@ -32,7 +32,8 @@ export function OwnerChip({ owner, size = 'sm' }: { owner: PublicOwner; size?: '
 /** One public portfolio on the Explore list; the whole card opens it. */
 export function ExploreCard({ portfolio: p, fmt }: { portfolio: PublicPortfolioSummary; fmt: Formatters }) {
   const { t } = useTranslation();
-  const horizon = useHorizon(fmt)(p.start_date, p.end_date, p.closed);
+  const span = useSpan(fmt)(p.start_date, p.end_date, p.closed);
+  const duration = useDuration()(p.start_date, p.end_date);
   const periods = [
     ['1M', p.return_1m_pct],
     ['1Y', p.return_1y_pct],
@@ -65,7 +66,7 @@ export function ExploreCard({ portfolio: p, fmt }: { portfolio: PublicPortfolioS
 
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-muted-foreground">{t('explore.sinceStart')}</p>
+          <p className="text-xs text-muted-foreground">{duration ?? t('explore.sinceStart')}</p>
           <p className="text-2xl font-bold tabular-nums tracking-tight" style={{ color: plColor(p.return_pct ?? 0) }}>
             {p.return_pct != null ? fmt.pct(p.return_pct) : '—'}
           </p>
@@ -82,7 +83,7 @@ export function ExploreCard({ portfolio: p, fmt }: { portfolio: PublicPortfolioS
         </dl>
       </div>
 
-      {horizon && <p className="text-xs text-muted-foreground border-t pt-3 -mb-1">{horizon}</p>}
+      {span && <p className="text-xs text-muted-foreground border-t pt-3 -mb-1">{span}</p>}
     </article>
   );
 }

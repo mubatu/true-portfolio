@@ -413,7 +413,9 @@
       "text": "{{name}} portföyünün performansına göz at"
     },
     "horizonClosed": "{{start}} – {{end}} · {{duration}}",
-    "allocationAtEnd": "Son Günündeki Dağılım"
+    "allocationAtEnd": "Son Günündeki Dağılım",
+    "started": "Başlangıç {{start}}",
+    "spanClosed": "{{start}} – {{end}}"
   },
   "myPortfolios": {
     "title": "Portföylerim",
