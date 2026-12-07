@@ -1,7 +1,11 @@
 from datetime import date, timedelta
 
+import pytest
+
+from app.services import explore
 from app.services.explore import (
     detail,
+    list_public_portfolios,
     owner_label,
     period_return,
     public_allocation,
@@ -109,3 +113,65 @@ def test_period_return_uses_the_close_on_or_before_the_start():
     assert period_return(pts, 1) == 10.0  # 1.21 / 1.10
     assert period_return(pts, 12) is None  # history is shorter than a year
     assert period_return([], 1) is None
+
+
+class FakeDB:
+    """Returns ``rows`` for the public-portfolio query; counts rollbacks."""
+
+    def __init__(self, rows: list[dict]):
+        self.rows = rows
+        self.rollbacks = 0
+
+    def execute(self, *_args, **_kwargs):
+        return self
+
+    def mappings(self):
+        return self
+
+    def all(self):
+        return self.rows
+
+    def rollback(self):
+        self.rollbacks += 1
+
+
+def public_rows(*ids: int) -> list[dict]:
+    return [{**ROW, "id": i, "slug": f"s{i}", "name": f"P{i}"} for i in ids]
+
+
+def fake_analyses(monkeypatch, by_id: dict):
+    """Serve ``by_id[id]`` as the analysis; an exception value is raised."""
+    def fake(_db, portfolio_id):
+        result = by_id[portfolio_id]
+        if isinstance(result, Exception):
+            raise result
+        return result
+    monkeypatch.setattr(explore, "_analysis", fake)
+
+
+def history(last_twr: float) -> dict:
+    days = [date(2026, 1, 1) + timedelta(days=n) for n in range(3)]
+    return analysis([point(d, t) for d, t in zip(days, [0.0, 1.0, last_twr])])
+
+
+def test_list_skips_a_portfolio_whose_analysis_fails(monkeypatch):
+    fake_analyses(monkeypatch, {1: history(5.0), 2: ArithmeticError("NaN quantity"), 3: history(9.0)})
+    db = FakeDB(public_rows(1, 2, 3))
+    items = list_public_portfolios(db)
+    assert [i["slug"] for i in items] == ["s3", "s1"]
+    assert db.rollbacks == 1
+
+
+def test_list_skips_non_finite_returns(monkeypatch):
+    fake_analyses(monkeypatch, {1: history(5.0), 2: history(float("inf")), 3: history(float("nan"))})
+    assert [i["slug"] for i in list_public_portfolios(FakeDB(public_rows(1, 2, 3)))] == ["s1"]
+
+
+def test_list_raises_when_every_analysis_fails(monkeypatch):
+    fake_analyses(monkeypatch, {1: RuntimeError("db down"), 2: RuntimeError("db down")})
+    with pytest.raises(RuntimeError, match="db down"):
+        list_public_portfolios(FakeDB(public_rows(1, 2)))
+
+
+def test_empty_list_is_not_an_error():
+    assert list_public_portfolios(FakeDB([])) == []

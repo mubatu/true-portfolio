@@ -10,6 +10,7 @@ the DB and reuse ``analyze_portfolio`` (with its once-a-day sync).
 """
 
 import calendar
+import math
 import threading
 import time
 from datetime import date
@@ -140,10 +141,31 @@ def _analysis(db: Session, portfolio_id: int) -> dict:
     return result
 
 
+def _is_finite(item: dict) -> bool:
+    """JSON cannot carry NaN or infinity; such a summary would fail the
+    whole response."""
+    numbers = [item["return_pct"], item["return_1m_pct"], item["return_1y_pct"], *item["sparkline"]]
+    return all(n is None or math.isfinite(n) for n in numbers)
+
+
 def list_public_portfolios(db: Session) -> list[dict]:
+    """Public portfolios with a history. One whose analysis fails (bad data,
+    a market data error) is left out so it cannot break the list for every
+    visitor; if all of them fail, the error is raised."""
     rows = db.execute(text(_PUBLIC_SELECT)).mappings().all()
-    items = [summary(dict(r), _analysis(db, r["id"])) for r in rows]
-    items = [i for i in items if i["end_date"] is not None]
+    items, errors = [], []
+    for row in rows:
+        try:
+            item = summary(dict(row), _analysis(db, row["id"]))
+        except Exception as exc:  # any failure skips this portfolio only
+            db.rollback()
+            print(f"Explore: analysis of portfolio {row['id']} failed: {exc!r}")
+            errors.append(exc)
+            continue
+        if item["end_date"] is not None and _is_finite(item):
+            items.append(item)
+    if errors and len(errors) == len(rows):
+        raise errors[-1]
     # Best performer first; the order is stable for ties.
     return sorted(items, key=lambda i: i["return_pct"], reverse=True)
 
