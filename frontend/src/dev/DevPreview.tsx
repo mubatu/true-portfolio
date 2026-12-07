@@ -14,6 +14,7 @@ const PortfolioDetail = lazy(() => import('@/pages/private/PortfolioDetail').the
 const PortfolioAnalyze = lazy(() => import('@/pages/private/PortfolioAnalyze').then((m) => ({ default: m.PortfolioAnalyze })));
 const Explore = lazy(() => import('@/pages/public/Explore').then((m) => ({ default: m.Explore })));
 const ExplorePortfolio = lazy(() => import('@/pages/public/ExplorePortfolio').then((m) => ({ default: m.ExplorePortfolio })));
+const LandingPage = lazy(() => import('@/pages/public/LandingPage').then((m) => ({ default: m.LandingPage })));
 const Profile = lazy(() => import('@/pages/private/Profile').then((m) => ({ default: m.Profile })));
 
 /** Query cache pre-filled with synthetic data; nothing is ever fetched. */
@@ -47,7 +48,8 @@ const AUTH: AuthContextType = {
 
 /**
  * Dev-only preview of the signed-in pages with synthetic data, mounted at
- * /dev/* (e.g. /dev/overview, /dev/my-portfolios, /dev/portfolio/long-term/analyze).
+ * /dev/* (e.g. /dev/overview, /dev/my-portfolios, /dev/portfolio/long-term/analyze,
+ * /dev/landing).
  * In-page links point at the real routes; open preview pages by URL.
  */
 export default function DevPreview() {
@@ -67,6 +69,7 @@ export default function DevPreview() {
                 <Route path="explore" element={<Explore />} />
                 <Route path="explore/:slug" element={<ExplorePortfolio />} />
                 <Route path="profile" element={<Profile />} />
+                <Route path="landing" element={<LandingPage />} />
               </Routes>
             </Suspense>
           </main>
