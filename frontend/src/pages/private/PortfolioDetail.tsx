@@ -244,6 +244,7 @@ export function PortfolioDetail() {
         <TransactionFormModal
           key={formKey}
           isFund={isFund}
+          endDate={portfolio?.end_date}
           title={t(
             form.mode === 'edit'
               ? 'portfolio.editTransactionModal.title'

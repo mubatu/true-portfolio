@@ -222,11 +222,48 @@ const goldRows = positions([['GMA.TEFAS', 30_000, 9.35, 11.2, 0, 0]], []);
 const trialPoints = series(23, '2025-06-02', { 0: 50_000, 40: 25_000 }, -0.0003, 0.02);
 const trialRows = positions([['THYAO.IS', 200, 310, 285, 0, 0], ['ASELS.IS', 150, 120, 131, 0, 0]], []);
 
+// Closed by its owner on 29 May 2026: the series stops there and what it
+// still held counts as sold at that day's close (all cash at the end).
+const SWING_END = '2026-05-29';
+const swingPoints = series(57, '2025-11-03', { 0: 80_000 }, 0.0016, 0.014)
+  .filter((p) => p.date <= SWING_END)
+  .map((p) => (p.date === SWING_END ? { ...p, market_value: 0, cash: p.total_value } : p));
+const swingRows = positions([], [
+  ['ASELS.IS', 300, 112, 176.4, SWING_END, 0],
+  ['KCHOL.IS', 150, 171.5, 196.2, SWING_END, 0],
+]);
+const swingAnalysis = (): AnalysisResponse => {
+  const base = analysis(15, swingPoints, swingRows, []);
+  const last = swingPoints[swingPoints.length - 1];
+  return {
+    ...base,
+    totals: {
+      ...base.totals,
+      total_invested: last.invested,
+      portfolio_value: 0,
+      in_the_safe: last.total_value,
+      realized_pl: last.total_pl,
+      unrealized_pl: 0,
+      total_pl: last.total_pl,
+      total_pl_pct: (last.total_pl / last.invested) * 100,
+    },
+    closing: {
+      end_date: SWING_END,
+      closed: true,
+      sales: [
+        { date: SWING_END, ticker: 'ASELS.IS', quantity: 300, price: 176.4 },
+        { date: SWING_END, ticker: 'KCHOL.IS', quantity: 150, price: 196.2 },
+      ],
+    },
+  };
+};
+
 export const MOCK_PORTFOLIOS: Portfolio[] = [
   { id: 9, user_id: 'dev', name: 'Long-Term Portfolio', market: 'BIST', slug: 'long-term', created_at: '2026-10-30T10:00:00Z', transaction_count: 64, is_public: true },
   { id: 11, user_id: 'dev', name: 'Equity Fund', market: 'TEFAS', slug: 'equity-fund', created_at: '2026-10-30T12:00:00Z', transaction_count: 2 },
   { id: 14, user_id: 'dev', name: 'Gold Fund', market: 'TEFAS', slug: 'gold-fund', created_at: '2026-10-30T12:30:00Z', transaction_count: 1 },
   { id: 12, user_id: 'dev', name: 'New Portfolio', market: 'BIST', slug: 'new', created_at: '2026-10-30T13:00:00Z', transaction_count: 0 },
+  { id: 15, user_id: 'dev', name: 'Swing Trades', market: 'BIST', slug: 'swing', created_at: '2025-11-03T10:00:00Z', transaction_count: 2, is_public: true, end_date: SWING_END },
   { id: 13, user_id: 'dev', name: 'Momentum Experiment', market: 'BIST', slug: 'momentum', created_at: '2026-10-30T14:00:00Z', transaction_count: 6, is_experimental: true, is_public: true },
 ];
 
@@ -235,6 +272,7 @@ export const MOCK_ANALYSES: Record<number, AnalysisResponse> = {
   11: analysis(11, fundPoints, fundRows, []),
   13: analysis(13, trialPoints, trialRows, []),
   14: analysis(14, goldPoints, goldRows, []),
+  15: swingAnalysis(),
 };
 
 // Explore: what the backend's /api/explore would send (percentages only).
@@ -251,14 +289,19 @@ function publicDetail(p: Portfolio, a: AnalysisResponse, owner: PublicOwner): Pu
     return start < points[0].date || !base ? null : ((1 + last.twr_pct / 100) / (1 + base.twr_pct / 100) - 1) * 100;
   };
   const total = a.totals.portfolio_value + a.totals.in_the_safe;
+  // A closed one shows what it held on its last day (backend: public_allocation).
+  const held = a.closing?.sales.length
+    ? a.closing.sales.map((s) => ({ ticker: s.ticker, value: s.quantity * s.price }))
+    : a.positions.filter((x) => x.quantity > 0).map((x) => ({ ticker: x.ticker, value: x.market_value }));
+  const heldValue = held.reduce((sum, x) => sum + x.value, 0);
   return {
     slug: p.slug, name: p.name, market: p.market, is_experimental: !!p.is_experimental, owner,
-    start_date: points[0].date, end_date: last.date,
+    start_date: points[0].date, end_date: last.date, closed: !!a.closing?.closed,
     return_pct: last.twr_pct, return_1m_pct: at(1), return_1y_pct: at(12),
     points,
     allocation: {
-      positions: a.positions.filter((x) => x.quantity > 0).map((x) => ({ ticker: x.ticker, weight_pct: (x.market_value / total) * 100 })),
-      cash_pct: (a.totals.in_the_safe / total) * 100,
+      positions: held.map((x) => ({ ticker: x.ticker, weight_pct: (x.value / total) * 100 })),
+      cash_pct: (Math.max(total - heldValue, 0) / total) * 100,
     },
   };
 }
@@ -269,14 +312,14 @@ const otherOwner: Portfolio = { id: 99, user_id: 'someone', name: 'Defense & Ene
 
 export const MOCK_PUBLIC: PublicPortfolioDetail[] = [
   publicDetail(otherOwner, analysis(99, otherOwnerPoints, otherOwnerRows, []), { display_name: 'Elif K.', initials: 'EK' }),
-  ...[9, 13].map((id) =>
+  ...[9, 13, 15].map((id) =>
     publicDetail(MOCK_PORTFOLIOS.find((p) => p.id === id)!, MOCK_ANALYSES[id], { display_name: 'Demo U.', initials: 'DU' })
   ),
 ].sort((a, b) => (b.return_pct ?? 0) - (a.return_pct ?? 0));
 
 export const MOCK_PUBLIC_LIST: PublicPortfolioSummary[] = MOCK_PUBLIC.map((d) => ({
   slug: d.slug, name: d.name, market: d.market, is_experimental: d.is_experimental, owner: d.owner,
-  start_date: d.start_date, end_date: d.end_date,
+  start_date: d.start_date, end_date: d.end_date, closed: d.closed,
   return_pct: d.return_pct, return_1m_pct: d.return_1m_pct, return_1y_pct: d.return_1y_pct,
   sparkline: d.points.slice(-90).map((x) => x.twr_pct),
 }));
@@ -308,4 +351,8 @@ export const MOCK_TRANSACTIONS: Record<string, Transaction[]> = {
     txn(21, 'TTE.TEFAS', 'buy', 26_000, 7.38, '2024-10-28', 11),
   ],
   new: [],
+  swing: [
+    txn(30, 'KCHOL.IS', 'buy', 150, 171.5, '2026-01-12', 15),
+    txn(31, 'ASELS.IS', 'buy', 300, 112, '2025-11-03', 15),
+  ],
 };

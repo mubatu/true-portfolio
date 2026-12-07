@@ -59,7 +59,12 @@ export interface DividendSummary {
 }
 
 export interface AnalysisWarning {
-  code: 'market_data_unavailable' | 'rights_issue_review' | 'fund_prices_outdated' | 'trades_after_close';
+  code:
+    | 'market_data_unavailable'
+    | 'rights_issue_review'
+    | 'fund_prices_outdated'
+    | 'trades_after_close'
+    | 'trades_after_end';
   ticker: string;
 }
 
@@ -100,4 +105,13 @@ export interface AnalysisResponse {
   dividends: DividendSummary;
   totals: AnalysisTotals;
   warnings: AnalysisWarning[];
+  /** The portfolio's end date; once it has settled the portfolio is closed
+   * and ``sales`` are the calculated sales of what it still held. */
+  closing?: PortfolioClosing;
+}
+
+export interface PortfolioClosing {
+  end_date: string | null;
+  closed: boolean;
+  sales: { date: string; ticker: string; quantity: number; price: number }[];
 }

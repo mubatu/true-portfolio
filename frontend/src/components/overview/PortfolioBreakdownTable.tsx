@@ -4,6 +4,7 @@ import { Briefcase } from 'lucide-react';
 import { Panel, PanelHeader } from '@/components/ui/Panel';
 import { plColor, type Formatters } from '@/components/analysis/format';
 import { CardLines, PlCell, WeightBar } from '@/components/analysis/PositionsTable';
+import { ClosedBadge } from '@/components/portfolio/PortfolioFlags';
 import {
   CARD_CLASS,
   CARD_FOOT_CLASS,
@@ -76,7 +77,7 @@ export function PortfolioBreakdownTable({
                 </div>
                 <p className="mt-1 flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
                   <span className="rounded border px-1.5 py-px text-[10px] font-semibold">{r.market}</span>
-                  {fmt.money(r.value)} · {fmt.share(r.weight_pct)}
+                  {r.closed ? <ClosedBadge /> : `${fmt.money(r.value)} · ${fmt.share(r.weight_pct)}`}
                 </p>
                 <CardLines
                   lines={[
@@ -139,6 +140,11 @@ export function PortfolioBreakdownTable({
                           {r.market}
                         </span>
                       </Link>
+                      {r.closed && (
+                        <span className="ml-2 align-middle">
+                          <ClosedBadge />
+                        </span>
+                      )}
                     </th>
                     <td className={CELL}>{fmt.money(r.value)}</td>
                     <td className="px-3 py-3 text-right">

@@ -50,18 +50,30 @@ def public_points(analysis: dict) -> list[dict]:
 
 
 def public_allocation(analysis: dict) -> dict:
-    """Open positions and cash as % of the portfolio's current value."""
+    """Open positions and cash as % of the portfolio's current value. A
+    closed portfolio shows what it held on its last day, before the
+    closing sale turned it all into cash."""
     totals = analysis["totals"]
     total = totals["portfolio_value"] + totals["in_the_safe"]
     if total <= 0:
         return {"positions": [], "cash_pct": 0.0}
+    sales = analysis.get("closing", {}).get("sales") or []
+    if sales:
+        values = {s["ticker"]: s["quantity"] * s["price"] for s in sales}
+    else:
+        values = {
+            p["ticker"]: p["market_value"]
+            for p in analysis["positions"]
+            if p["quantity"] > 0 and p["market_value"] > 0
+        }
     positions = [
-        {"ticker": p["ticker"], "weight_pct": round(p["market_value"] / total * 100, 2)}
-        for p in analysis["positions"]
-        if p["quantity"] > 0 and p["market_value"] > 0
+        {"ticker": ticker, "weight_pct": round(value / total * 100, 2)}
+        for ticker, value in values.items()
+        if value > 0
     ]
     positions.sort(key=lambda p: p["weight_pct"], reverse=True)
-    return {"positions": positions, "cash_pct": round(totals["in_the_safe"] / total * 100, 2)}
+    cash = max(total - sum(values.values()), 0.0)
+    return {"positions": positions, "cash_pct": round(cash / total * 100, 2)}
 
 
 def shift_months(day: date, months: int) -> date:
@@ -112,6 +124,8 @@ def summary(row: dict, analysis: dict) -> dict:
         "owner": owner_label(row["full_name"]),
         "start_date": points[0]["date"] if points else None,
         "end_date": last["date"] if last else None,
+        # Ended by its owner: the series stops at the end date.
+        "closed": analysis.get("closing", {}).get("closed", False),
         "return_pct": last["twr_pct"] if last else None,
         "return_1m_pct": period_return(points, 1),
         "return_1y_pct": period_return(points, 12),
@@ -131,7 +145,7 @@ def detail(row: dict, analysis: dict) -> dict:
 # ── Loaders ─────────────────────────────────────────────────────────
 
 _PUBLIC_SELECT = """
-    SELECT p.id, p.slug, p.name, p.market, p.is_experimental, pr.full_name
+    SELECT p.id, p.slug, p.name, p.market, p.is_experimental, p.end_date, pr.full_name
     FROM portfolios p
     LEFT JOIN profiles pr ON pr.id = p.user_id
     WHERE p.is_public
@@ -139,11 +153,19 @@ _PUBLIC_SELECT = """
 """
 
 
-def _cached(portfolio_id: int) -> tuple[float, dict] | None:
-    """``(age in seconds, analysis)`` of the stored copy, if any."""
+def _cached(portfolio_id: int, end_date: date | None = None) -> tuple[float, dict] | None:
+    """``(age in seconds, analysis)`` of the stored copy, if any. A copy made
+    before the owner changed the end date does not count: closing or
+    reopening a portfolio shows at once."""
     with _cache_lock:
         hit = _cache.get(portfolio_id)
-    return (time.monotonic() - hit[0], hit[1]) if hit else None
+    if hit is None or _end_date_of(hit[1]) != (end_date.isoformat() if end_date else None):
+        return None
+    return (time.monotonic() - hit[0], hit[1])
+
+
+def _end_date_of(analysis: dict) -> str | None:
+    return analysis.get("closing", {}).get("end_date")
 
 
 def _build_lock(portfolio_id: int) -> threading.Lock:
@@ -158,35 +180,35 @@ def _compute(db: Session, portfolio_id: int) -> dict:
     return result
 
 
-def _analysis(db: Session, portfolio_id: int) -> dict:
-    hit = _cached(portfolio_id)
+def _analysis(db: Session, portfolio_id: int, end_date: date | None = None) -> dict:
+    hit = _cached(portfolio_id, end_date)
     if hit and hit[0] < MAX_STALE_SECONDS:
         if hit[0] >= CACHE_SECONDS:
-            _refresh_in_background(portfolio_id)
+            _refresh_in_background(portfolio_id, end_date)
         return hit[1]
 
     with _build_lock(portfolio_id):
         # Someone else may have computed it while this request waited.
-        hit = _cached(portfolio_id)
+        hit = _cached(portfolio_id, end_date)
         if hit and hit[0] < CACHE_SECONDS:
             return hit[1]
         return _compute(db, portfolio_id)
 
 
-def _refresh_in_background(portfolio_id: int) -> None:
+def _refresh_in_background(portfolio_id: int, end_date: date | None = None) -> None:
     with _cache_lock:
         if portfolio_id in _refreshing:
             return
         _refreshing.add(portfolio_id)
-    threading.Thread(target=_refresh, args=(portfolio_id,), daemon=True).start()
+    threading.Thread(target=_refresh, args=(portfolio_id, end_date), daemon=True).start()
 
 
-def _refresh(portfolio_id: int) -> None:
+def _refresh(portfolio_id: int, end_date: date | None = None) -> None:
     """Recompute a stale copy with its own DB session (the request's closes
     when it returns). On failure the old copy stays."""
     try:
         with _build_lock(portfolio_id):
-            hit = _cached(portfolio_id)
+            hit = _cached(portfolio_id, end_date)
             if hit and hit[0] < CACHE_SECONDS:
                 return
             db = SessionLocal()
@@ -216,7 +238,7 @@ def list_public_portfolios(db: Session) -> list[dict]:
     items, errors = [], []
     for row in rows:
         try:
-            item = summary(dict(row), _analysis(db, row["id"]))
+            item = summary(dict(row), _analysis(db, row["id"], row["end_date"]))
         except Exception as exc:  # any failure skips this portfolio only
             db.rollback()
             print(f"Explore: analysis of portfolio {row['id']} failed: {exc!r}")
@@ -234,4 +256,4 @@ def get_public_portfolio(db: Session, slug: str) -> dict | None:
     row = db.execute(text(_PUBLIC_SELECT + " AND p.slug = :slug"), {"slug": slug}).mappings().first()
     if row is None:
         return None
-    return detail(dict(row), _analysis(db, row["id"]))
+    return detail(dict(row), _analysis(db, row["id"], row["end_date"]))

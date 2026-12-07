@@ -19,6 +19,7 @@ ROW = {
     "name": "Buber Fon",
     "market": "BIST",
     "is_experimental": False,
+    "end_date": None,
     "full_name": "Batuhan Buber",
 }
 
@@ -141,7 +142,7 @@ def public_rows(*ids: int) -> list[dict]:
 
 def fake_analyses(monkeypatch, by_id: dict):
     """Serve ``by_id[id]`` as the analysis; an exception value is raised."""
-    def fake(_db, portfolio_id):
+    def fake(_db, portfolio_id, _end_date=None):
         result = by_id[portfolio_id]
         if isinstance(result, Exception):
             raise result
@@ -275,3 +276,34 @@ def test_very_old_copy_is_not_served(cache_env):
     cache_env["result"] = {"v": 2}
     assert explore._analysis(None, 1) == {"v": 2}
     assert cache_env["threads"] == []
+
+
+def test_changing_the_end_date_skips_the_stored_copy(cache_env):
+    explore._analysis(None, 1)
+    cache_env["result"] = {"v": 2, "closing": {"end_date": "2025-06-30", "closed": True}}
+
+    # Closing (or reopening) the portfolio shows at once, not after the cache time.
+    assert explore._analysis(None, 1, date(2025, 6, 30))["v"] == 2
+    assert explore._analysis(None, 1, date(2025, 6, 30))["v"] == 2
+    assert cache_env["calls"] == 2
+
+
+def test_summary_says_whether_the_portfolio_is_closed():
+    points = [point(date(2025, 1, 2), 0.0), point(date(2025, 1, 3), 5.0)]
+    assert summary(ROW, analysis(points))["closed"] is False
+    closed = {**analysis(points), "closing": {"end_date": "2025-01-03", "closed": True, "sales": []}}
+    assert summary(ROW, closed)["closed"] is True
+    assert summary(ROW, closed)["end_date"] == "2025-01-03"
+
+
+def test_closed_portfolio_shows_what_it_held_on_its_last_day():
+    closed = {
+        "totals": {"portfolio_value": 0.0, "in_the_safe": 1000.0},
+        "positions": [position("AAA.IS", 0, 0.0)],
+        "closing": {"closed": True, "sales": [{"ticker": "AAA.IS", "quantity": 6, "price": 100.0}]},
+    }
+    assert public_allocation(closed) == {
+        "positions": [{"ticker": "AAA.IS", "weight_pct": 60.0}],
+        "cash_pct": 40.0,
+    }
+

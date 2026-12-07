@@ -184,7 +184,8 @@
       "title": "Bazı piyasa verileri yüklenemedi. Sonuçlar eksik olabilir.",
       "market_data_unavailable": "{{ticker}} için piyasa verisi güncellenemedi; kayıtlı son veriler gösteriliyor.",
       "rights_issue_review": "{{ticker}} için bir bedelli sermaye artırımı kaydı kontrol bekliyor; İşlemler sayfasındaki Bedelli bölümünden şartlarını gir veya onayla.",
-      "fund_prices_outdated": "{{ticker}} için bazı fon fiyatları eksik veya güncel değil; TEFAS bunları henüz vermedi. Sonuçlar eksik olabilir."
+      "fund_prices_outdated": "{{ticker}} için bazı fon fiyatları eksik veya güncel değil; TEFAS bunları henüz vermedi. Sonuçlar eksik olabilir.",
+      "trades_after_end": "{{ticker}} için bitiş tarihinden sonraki bir işlem var; hesaba katılmadı."
     },
     "tradesAfterClose": "{{tickers}} için bugünkü işlemler, kapanış kesinleşince (19:00'dan sonra) hesaba katılır.",
     "table": {
@@ -312,7 +313,13 @@
     "realizedPl": "Gerçekleşen K/Z",
     "realizedPlSub": "Satışlardan",
     "plEquation": "Yatırılan para + gerçekleşen K/Z + net temettü + gerçekleşmemiş K/Z = güncel toplam değer. Gerçekleşen K/Z + net temettü + gerçekleşmemiş K/Z = toplam K/Z.",
-    "commissionNote": "Ödenen {{commission}} komisyon maliyetlere dahildir."
+    "commissionNote": "Ödenen {{commission}} komisyon maliyetlere dahildir.",
+    "closed": {
+      "title": "{{date}} tarihinde kapandı",
+      "sold": "O gün elinde kalanlar günün kapanış fiyatından satılmış sayılır: {{tickers}}.",
+      "nothingHeld": "Hepsi zaten satılmıştı; analiz o günde biter.",
+      "reopen": "Yeniden açmak için Ayarlar'dan bitiş tarihini kaldır."
+    }
   },
   "overview": {
     "title": "Genel Bakış",
@@ -320,7 +327,7 @@
     "experimentalExcluded": "{{count}} deneysel portföy hariç",
     "loadError": "Şu portföylerin analizi yüklenemedi: {{names}}",
     "allocation": "Portföy Dağılımı",
-    "footnote": "Pay fiyatı ve getiriler, portföylerin günlük toplam değerinden para girişlerinin etkisi arındırılarak hesaplanır.",
+    "footnote": "Pay fiyatı ve getiriler, portföylerin günlük toplam değerinden para girişlerinin etkisi arındırılarak hesaplanır. Kapanan bir portföy bitiş tarihine kadar sayılır; sonrasında değeri çekilmiş kabul edilir, kâr/zararı toplamda kalır.",
     "empty": {
       "title": "Gösterilecek portföy yok",
       "description": "Genel Bakış, işlemi olan portföylerinin toplamını gösterir. Bir portföy oluşturup ilk alışını ekle.",
@@ -358,7 +365,21 @@
       "title": "Portföyü sil",
       "description": "Portföy ve tüm işlemleri kalıcı olarak silinir."
     },
-    "short": "Ayarlar"
+    "short": "Ayarlar",
+    "end": {
+      "title": "Bitiş",
+      "label": "Portföyü kapat",
+      "description": "Bitiş tarihinden itibaren elinde kalanlar o günün kapanış fiyatından satılmış sayılır. İşlemlerin değişmez; kapatmayı kaldırınca portföy yeniden açılır.",
+      "dateLabel": "Bitiş tarihi",
+      "closed": "Kapandı",
+      "ends": "{{date}} tarihinde kapanır",
+      "beforeTrade": "Son işlemi {{date}} tarihinde; bitiş tarihi daha önce olamaz.",
+      "invalid": "Son işlemden 2100'e kadar bir tarih seç.",
+      "future": "O güne kadar açık kalır, o günün kapanışı kesinleşince kapanır.",
+      "allSold": "Elde hisse yok; son satış {{date}} tarihinde.",
+      "sellsAtClose": "O gün elinde olanlar günün kapanış fiyatından satılmış sayılır.",
+      "tradeAfterEnd": "Bu bitiş tarihinden sonra bir işlem var. Daha sonraki bir tarih seç."
+    }
   },
   "explore": {
     "title": "Keşfet",
@@ -390,7 +411,9 @@
       "copied": "Bağlantı kopyalandı",
       "failed": "Kopyalanamadı",
       "text": "{{name}} portföyünün performansına göz at"
-    }
+    },
+    "horizonClosed": "{{start}} – {{end}} · {{duration}}",
+    "allocationAtEnd": "Son Günündeki Dağılım"
   },
   "myPortfolios": {
     "title": "Portföylerim",
@@ -482,7 +505,8 @@
         "quantityLabel": "Pay Adedi",
         "quantityPlaceholder": "Pay adedi",
         "priceLabel": "Pay Fiyatı"
-      }
+      },
+      "dateAfterEnd": "Bu portföy {{date}} tarihinde kapandı. Daha sonraki bir işlem eklemek için Ayarlar'dan bitiş tarihini değiştir ya da kaldır."
     },
     "editTransactionModal": {
       "title": "İşlemi Düzenle"

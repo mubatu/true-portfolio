@@ -185,7 +185,8 @@
       "title": "Some market data could not be loaded. Results may be incomplete.",
       "market_data_unavailable": "Market data for {{ticker}} could not be refreshed; the last stored data is shown.",
       "rights_issue_review": "A rights issue for {{ticker}} needs review; enter or confirm its terms in the Rights Issues section of the Transactions page.",
-      "fund_prices_outdated": "Some fund prices for {{ticker}} are missing or out of date; TEFAS has not provided them yet. Results may be incomplete."
+      "fund_prices_outdated": "Some fund prices for {{ticker}} are missing or out of date; TEFAS has not provided them yet. Results may be incomplete.",
+      "trades_after_end": "A trade in {{ticker}} is dated after the end date and is left out."
     },
     "tradesAfterClose": "Today's trades in {{tickers}} are counted once the close is final, after 19:00.",
     "table": {
@@ -313,7 +314,13 @@
     "realizedPl": "Realized P/L",
     "realizedPlSub": "From sales",
     "plEquation": "Money invested + realized P/L + net dividends + unrealized P/L = current total value. Realized P/L + net dividends + unrealized P/L = total P/L.",
-    "commissionNote": "The {{commission}} paid in commission is counted in the costs."
+    "commissionNote": "The {{commission}} paid in commission is counted in the costs.",
+    "closed": {
+      "title": "Closed on {{date}}",
+      "sold": "What it still held that day counts as sold at the day's close: {{tickers}}.",
+      "nothingHeld": "Everything was already sold; the analysis stops on that day.",
+      "reopen": "Remove the end date in Settings to reopen it."
+    }
   },
   "overview": {
     "title": "Overview",
@@ -321,7 +328,7 @@
     "experimentalExcluded": "{{count}} experimental excluded",
     "loadError": "Could not load the analysis of: {{names}}",
     "allocation": "Portfolio Allocation",
-    "footnote": "The unit price and returns are computed from the portfolios' combined daily value, with the effect of new money removed.",
+    "footnote": "The unit price and returns are computed from the portfolios' combined daily value, with the effect of new money removed. A closed portfolio counts until its end date; after it, its value is taken out as a withdrawal and its profit stays in the total.",
     "empty": {
       "title": "Nothing to summarize yet",
       "description": "The Overview adds up your portfolios that have trades. Create a portfolio and add its first buy.",
@@ -359,7 +366,21 @@
       "title": "Delete portfolio",
       "description": "The portfolio and all its trades are deleted for good."
     },
-    "short": "Settings"
+    "short": "Settings",
+    "end": {
+      "title": "End",
+      "label": "Close the portfolio",
+      "description": "From its end date on, whatever it still holds counts as sold at that day's close. Your trades are not changed; turn this off to reopen it.",
+      "dateLabel": "End date",
+      "closed": "Closed",
+      "ends": "Ends {{date}}",
+      "beforeTrade": "Its last trade is on {{date}}; the end date cannot be earlier.",
+      "invalid": "Pick a date from its last trade to 2100.",
+      "future": "It stays open until then and closes once that day's close is final.",
+      "allSold": "Nothing is held; the last sale was on {{date}}.",
+      "sellsAtClose": "What it holds on that day counts as sold at the day's close.",
+      "tradeAfterEnd": "A trade is dated after this end date. Pick a later date."
+    }
   },
   "explore": {
     "title": "Explore",
@@ -395,7 +416,9 @@
       "copied": "Link copied",
       "failed": "Could not copy",
       "text": "Take a look at how {{name}} has performed"
-    }
+    },
+    "horizonClosed": "{{start}} – {{end}} · {{duration}}",
+    "allocationAtEnd": "Allocation on its Last Day"
   },
   "myPortfolios": {
     "title": "My Portfolios",
@@ -488,7 +511,8 @@
         "quantityLabel": "Units",
         "quantityPlaceholder": "Number of units",
         "priceLabel": "Unit Price"
-      }
+      },
+      "dateAfterEnd": "This portfolio ended on {{date}}. Change or remove its end date in Settings to add a later trade."
     },
     "editTransactionModal": {
       "title": "Edit Transaction"

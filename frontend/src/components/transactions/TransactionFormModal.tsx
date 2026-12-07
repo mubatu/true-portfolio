@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/Modal';
+import { useFormatters } from '@/components/analysis/format';
 import { todayIso } from '@/lib/dates';
 import { DEFAULT_COMMISSION_RATE, type Transaction } from '@/services/portfolioService';
 
@@ -48,6 +49,7 @@ const INPUT_STYLE = { borderColor: 'hsl(var(--input))' };
 export function TransactionFormModal({
   title,
   isFund = false,
+  endDate = null,
   initial,
   isPending,
   error,
@@ -57,6 +59,8 @@ export function TransactionFormModal({
   title: string;
   /** A TEFAS fund portfolio: fund wording, no rights sales. */
   isFund?: boolean;
+  /** The portfolio's end date: no trade may be dated after it. */
+  endDate?: string | null;
   /** Prefilled fields; ticker in display form (without the market suffix). */
   initial?: {
     ticker?: string;
@@ -72,6 +76,8 @@ export function TransactionFormModal({
   onSubmit: (values: TransactionFormValues) => void;
 }) {
   const { t, i18n } = useTranslation();
+  // Only its date format is used; the currency does not matter.
+  const fmt = useFormatters('TRY');
   const [ticker, setTicker] = useState(initial?.ticker ?? '');
   const [operation, setOperation] = useState<Operation>(initial?.operation ?? 'buy');
   const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : '');
@@ -79,7 +85,9 @@ export function TransactionFormModal({
   const [commissionPct, setCommissionPct] = useState(
     rateToPct(initial?.commission_rate ?? DEFAULT_COMMISSION_RATE)
   );
-  const [date, setDate] = useState(initial?.date ?? todayIso());
+  // Latest allowed trade date: today, or the end date of a portfolio that has one.
+  const maxDate = endDate && endDate < todayIso() ? endDate : todayIso();
+  const [date, setDate] = useState(initial?.date ?? maxDate);
 
   const commissionValue = Number(commissionPct);
   const commissionValid =
@@ -89,7 +97,8 @@ export function TransactionFormModal({
   const tickerValid = TICKER_PATTERN.test(ticker);
   const quantityValid = Number(quantity) > 0;
   const priceValid = price.trim() !== '' && Number(price) >= 0;
-  const dateValid = date >= MIN_DATE && date <= todayIso();
+  const dateValid = date >= MIN_DATE && date <= maxDate;
+  const afterEnd = !!endDate && date > endDate;
   const isComplete = Boolean(
     ticker && quantity && price && date && tickerValid && quantityValid && priceValid && dateValid && commissionValid
   );
@@ -255,18 +264,26 @@ export function TransactionFormModal({
             type="date"
             value={date}
             min={MIN_DATE}
-            max={todayIso()}
+            max={maxDate}
             onChange={(e) => setDate(e.target.value)}
             className={INPUT_CLASS}
             style={INPUT_STYLE}
             aria-invalid={date !== '' && !dateValid}
           />
-          {date !== '' && !dateValid && <FieldError>{t('portfolio.addTransactionModal.dateInvalid')}</FieldError>}
+          {date !== '' && !dateValid && (
+            <FieldError>
+              {afterEnd
+                ? t('portfolio.addTransactionModal.dateAfterEnd', { date: endDate && fmt.date(endDate) })
+                : t('portfolio.addTransactionModal.dateInvalid')}
+            </FieldError>
+          )}
         </Field>
 
         {error && (
           <p className="text-sm" style={{ color: 'hsl(var(--destructive))' }}>
-            {error}
+            {error.includes('trade_after_portfolio_end')
+              ? t('portfolio.addTransactionModal.dateAfterEnd', { date: endDate && fmt.date(endDate) })
+              : error}
           </p>
         )}
 

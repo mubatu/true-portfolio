@@ -5,6 +5,11 @@
  * averaged; it is chained again from the summed values with the backend's
  * rule (backend/app/services/analysis.py): flows at the start of the day,
  * each day's growth = total_value / (previous total_value + new money).
+ *
+ * A closed portfolio (its owner set an end date) counts until its end date.
+ * After it, its value is taken out as a withdrawal: the total value drops,
+ * the money it was given and its profit stay in the totals, and the unit
+ * price does not move.
  */
 import type {
   AnalysisResponse,
@@ -38,14 +43,17 @@ const MONEY_FIELDS: MoneyField[] = [
 
 const COMPARISON_FIELDS = ['benchmark_close', 'usd_close', 'gold_close'] as const;
 
+const VALUE_FIELDS: MoneyField[] = ['market_value', 'cash', 'total_value'];
+
 /**
  * One daily series for several portfolios. Each portfolio counts from its
  * first day; on a day it has no point (it had not started yet, or its
- * series ends earlier) its latest earlier point is carried forward.
+ * series ends earlier) its latest earlier point is carried forward, except
+ * that a closed portfolio's value is withdrawn after its last point.
  * Comparison lines are the same market data in every series; the first
  * known close of the day is used, carried forward.
  */
-export function combineSeries(series: PerformancePoint[][]): PerformancePoint[] {
+export function combineSeries(series: PerformancePoint[][], closed: boolean[] = []): PerformancePoint[] {
   const dates = [...new Set(series.flatMap((s) => s.map((p) => p.date)))].sort();
   const cursor = series.map(() => 0);
   const latest: (PerformancePoint | null)[] = series.map(() => null);
@@ -55,6 +63,7 @@ export function combineSeries(series: PerformancePoint[][]): PerformancePoint[] 
     gold_close: null,
   };
 
+  const withdrawn = series.map(() => false);
   let twrFactor = 1;
   let prevValue = 0;
   let prevInvested = 0;
@@ -64,17 +73,23 @@ export function combineSeries(series: PerformancePoint[][]): PerformancePoint[] 
       while (cursor[i] < s.length && s[cursor[i]].date <= date) latest[i] = s[cursor[i]++];
     });
 
+    let withdrawal = 0;
     const sum = Object.fromEntries(MONEY_FIELDS.map((f) => [f, 0])) as Record<MoneyField, number>;
-    for (const p of latest) {
-      if (!p) continue;
-      for (const f of MONEY_FIELDS) sum[f] += p[f];
-    }
+    latest.forEach((p, i) => {
+      if (!p) return;
+      const gone = closed[i] && p.date < date;
+      if (gone && !withdrawn[i]) {
+        withdrawn[i] = true;
+        withdrawal += p.total_value;
+      }
+      for (const f of MONEY_FIELDS) if (!(gone && VALUE_FIELDS.includes(f))) sum[f] += p[f];
+    });
     for (const f of COMPARISON_FIELDS) {
       const today = latest.map((p) => (p?.date === date ? p[f] : null)).find((v) => v != null);
       comparison[f] = today ?? comparison[f];
     }
 
-    const startValue = prevValue + (sum.invested - prevInvested);
+    const startValue = prevValue + (sum.invested - prevInvested) - withdrawal;
     if (startValue > 0) twrFactor *= sum.total_value / startValue;
     prevValue = sum.total_value;
     prevInvested = sum.invested;
@@ -89,8 +104,10 @@ export function combineSeries(series: PerformancePoint[][]): PerformancePoint[] 
   });
 }
 
-export function combineTotals(totals: AnalysisTotals[]): AnalysisTotals {
-  const sum = (f: keyof AnalysisTotals) => totals.reduce((acc, t) => acc + t[f], 0);
+/** ``closed[i]``: that portfolio has ended; its cash counts as withdrawn. */
+export function combineTotals(totals: AnalysisTotals[], closed: boolean[] = []): AnalysisTotals {
+  const sum = (f: keyof AnalysisTotals) =>
+    totals.reduce((acc, t, i) => acc + (closed[i] && (f === 'portfolio_value' || f === 'in_the_safe') ? 0 : t[f]), 0);
   const invested = sum('total_invested');
   const totalPl = sum('total_pl');
   return {
@@ -154,12 +171,15 @@ export interface PortfolioRow {
   total_pl_pct: number;
   /** Time-weighted return since the portfolio's first day, %; null without a series. */
   twr_pct: number | null;
+  /** Ended by its owner: its value is withdrawn, so it counts as 0. */
+  closed: boolean;
 }
 
 export function portfolioRows(
   items: { portfolio: { id: number; name: string; slug: string; market: string }; analysis: AnalysisResponse }[]
 ): PortfolioRow[] {
-  const valueOf = (a: AnalysisResponse) => a.totals.portfolio_value + a.totals.in_the_safe;
+  const valueOf = (a: AnalysisResponse) =>
+    a.closing?.closed ? 0 : a.totals.portfolio_value + a.totals.in_the_safe;
   const total = items.reduce((acc, { analysis }) => acc + valueOf(analysis), 0);
   return items
     .map(({ portfolio, analysis }) => {
@@ -180,6 +200,7 @@ export function portfolioRows(
         total_pl: t.total_pl,
         total_pl_pct: t.total_pl_pct,
         twr_pct: points.length > 0 ? points[points.length - 1].twr_pct : null,
+        closed: !!analysis.closing?.closed,
       };
     })
     .sort((a, b) => b.value - a.value);

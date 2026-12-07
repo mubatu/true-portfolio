@@ -58,10 +58,22 @@ class CorporateActionsUnavailable(Exception):
 # ------------------------------------------------------------------
 
 def analyze_portfolio(db: Session, portfolio_id: int) -> dict:
-    """Sync market data if stale, then compute the full analysis."""
-    market = _portfolio_market(db, portfolio_id)
+    """Sync market data if stale, then compute the full analysis.
+
+    A portfolio whose end date has settled is closed: the analysis stops at
+    the end date, and whatever is still held is counted as sold at that
+    day's close (``closing_sales``; calculated only, never stored).
+    """
+    market, end_date = _portfolio_settings(db, portfolio_id)
     # Today once the market has closed, else yesterday.
-    as_of = last_settled_day(market)
+    settled = last_settled_day(market)
+    closed = end_date is not None and end_date <= settled
+    as_of = end_date if closed else settled
+    closing = {
+        "end_date": end_date.isoformat() if end_date else None,
+        "closed": closed,
+        "sales": [],
+    }
     benchmark = get_market_benchmark(market)
     config = get_market_config(market)
     usd = config.usd_ticker if config else None
@@ -78,11 +90,12 @@ def analyze_portfolio(db: Session, portfolio_id: int) -> dict:
             "portfolio_id": portfolio_id,
             "market_data": {"synced": [], "failed": []},
             **analysis.build_analysis([], {}, [], [], as_of),
+            "closing": closing,
             "warnings": [],
         }
 
     sync = ensure_market_data(
-        db, _market_data_needs(transactions, list(comparison_tickers), as_of), settled=as_of
+        db, _market_data_needs(transactions, list(comparison_tickers), as_of), settled=settled
     )
     if refresh_portfolio_adjusted_prices(db, portfolio_id)["transactions_updated"]:
         transactions = _load_ledger_transactions(db, portfolio_id)
@@ -130,8 +143,18 @@ def analyze_portfolio(db: Session, portfolio_id: int) -> dict:
     )
 
     open_days = _open_days(benchmark_closes, closes, first_date, as_of)
+    closing_sales = closing_sales_at(transactions, closes, open_days, as_of) if closed else []
+    closing["sales"] = [
+        {
+            "date": s.date.isoformat(),
+            "ticker": s.ticker,
+            "quantity": float(s.quantity),
+            "price": float(s.price),
+        }
+        for s in closing_sales
+    ]
     result = analysis.build_analysis(
-        transactions,
+        transactions + closing_sales,
         closes,
         dividends,
         open_days,
@@ -151,14 +174,17 @@ def analyze_portfolio(db: Session, portfolio_id: int) -> dict:
         {"code": "fund_prices_outdated", "ticker": ticker}
         for ticker in _outdated_fund_prices(transactions, closes, open_days)
     ] + [
-        # Not an error: a note that today's trades count after the close.
-        {"code": "trades_after_close", "ticker": ticker}
+        # Open: a note that today's trades count after the close. Closed:
+        # trades after the end date, which are left out (the database
+        # refuses new ones; these are older than that rule).
+        {"code": "trades_after_end" if closed else "trades_after_close", "ticker": ticker}
         for ticker in sorted({t.ticker for t in transactions if t.date > as_of})
     ]
     return {
         "portfolio_id": portfolio_id,
         "market_data": {"synced": sync.synced, "failed": sync.failed},
         **result,
+        "closing": closing,
         "rights_issues": rights_issues,
         "warnings": warnings,
     }
@@ -455,6 +481,41 @@ def refresh_portfolio_adjusted_prices(db: Session, portfolio_id: int) -> dict:
 COMPARISON_LOOKBACK = timedelta(days=10)
 
 
+def closing_sales_at(
+    transactions: list[LedgerTransaction],
+    closes: dict[str, dict[date, Decimal]],
+    open_days: list[date],
+    end: date,
+) -> list[LedgerTransaction]:
+    """Sells of everything still held at ``end``, as the portfolio's last
+    trades: on the last market day up to ``end`` (or the last trade's day, if
+    later), at the latest close on or before it, with the commission rate of
+    the ticker's latest trade. A holding without any close is sold at its
+    average cost, so the sale adds no profit."""
+    trades = [t for t in transactions if t.date <= end]
+    if not trades:
+        return []
+    days = [d for d in open_days if d <= end] + [trades[-1].date]
+    day = max(days)
+    rates = {t.ticker: t.commission_rate for t in trades}
+    sales = []
+    for ticker, position in sorted(replay(trades, []).positions.items()):
+        if position.quantity <= 0:
+            continue
+        by_date = closes.get(ticker, {})
+        known = [d for d in by_date if d <= day]
+        price = by_date[max(known)] if known else position.avg_cost
+        sales.append(LedgerTransaction(
+            date=day,
+            ticker=ticker,
+            operation="sell",
+            quantity=position.quantity,
+            price=price,
+            commission_rate=rates[ticker],
+        ))
+    return sales
+
+
 def _sales_in_closing_basis(
     positions: list[dict], actions: dict, today: date
 ) -> None:
@@ -558,12 +619,15 @@ def _operation(value: str) -> str:
     return value if value in ("buy", "rights_sale") else "sell"
 
 
-def _portfolio_market(db: Session, portfolio_id: int) -> str | None:
+def _portfolio_settings(db: Session, portfolio_id: int) -> tuple[str | None, date | None]:
+    """The portfolio's market and end date."""
     row = db.execute(
-        text("SELECT market FROM portfolios WHERE id = :pid"),
+        text("SELECT market, end_date FROM portfolios WHERE id = :pid"),
         {"pid": portfolio_id},
     ).fetchone()
-    return str(row[0]) if row and row[0] is not None else None
+    if row is None:
+        return None, None
+    return (str(row[0]) if row[0] is not None else None), row[1]
 
 
 def _quantize_price(value: Decimal) -> Decimal:

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/Modal';
@@ -9,11 +9,14 @@ import { MARKETS, type Market } from '@/config';
 import {
   createPortfolio,
   deletePortfolio,
+  endDateValid,
+  getTransactionsBySlug,
+  tradeSummary,
   updatePortfolio,
   type Portfolio,
   type PortfolioSettings,
 } from '@/services/portfolioService';
-import { PortfolioSettingsFields } from './PortfolioFlags';
+import { EndDateField, PortfolioSettingsFields } from './PortfolioFlags';
 
 const INPUT_CLASS = 'w-full px-3 py-2 rounded-md border bg-transparent';
 const INPUT_STYLE = { borderColor: 'hsl(var(--input))' };
@@ -128,6 +131,13 @@ export function PortfolioSettingsDialog({
     is_public: !!portfolio.is_public,
     is_experimental: !!portfolio.is_experimental,
   });
+  const [endDate, setEndDate] = useState<string | null>(portfolio.end_date ?? null);
+  // The same query as the portfolio's trades page, so it is often cached.
+  const transactionsQuery = useQuery({
+    queryKey: ['transactions', portfolio.slug],
+    queryFn: () => getTransactionsBySlug(portfolio.slug),
+  });
+  const { lastTrade, holding } = tradeSummary(transactionsQuery.data ?? []);
 
   const mutation = useMutation({
     mutationFn: updatePortfolio,
@@ -135,6 +145,8 @@ export function PortfolioSettingsDialog({
       queryClient.invalidateQueries({ queryKey: ['portfolios'] });
       queryClient.invalidateQueries({ queryKey: ['portfolio', portfolio.slug] });
       queryClient.invalidateQueries({ queryKey: ['explore'] });
+      // Closing or reopening changes the analysis and the Overview.
+      queryClient.invalidateQueries({ queryKey: ['portfolio-analysis'] });
       onClose();
     },
   });
@@ -155,11 +167,15 @@ export function PortfolioSettingsDialog({
   const unchanged =
     name.trim() === portfolio.name &&
     settings.is_public === !!portfolio.is_public &&
-    settings.is_experimental === !!portfolio.is_experimental;
+    settings.is_experimental === !!portfolio.is_experimental &&
+    endDate === (portfolio.end_date ?? null);
+  // The end date is checked against the trades, so wait for them.
+  const canSave =
+    !!name.trim() && !unchanged && transactionsQuery.isSuccess && endDateValid(endDate, lastTrade);
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
-    if (name.trim() && !unchanged && !mutation.isPending) {
-      mutation.mutate({ id: portfolio.id, name: name.trim(), ...settings });
+    if (canSave && !mutation.isPending) {
+      mutation.mutate({ id: portfolio.id, name: name.trim(), ...settings, end_date: endDate });
     }
   };
 
@@ -173,7 +189,7 @@ export function PortfolioSettingsDialog({
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button onClick={() => submit()} disabled={!name.trim() || unchanged || mutation.isPending}>
+          <Button onClick={() => submit()} disabled={!canSave || mutation.isPending}>
             {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('common.save')}
           </Button>
         </>
@@ -195,9 +211,12 @@ export function PortfolioSettingsDialog({
           />
         </div>
         <PortfolioSettingsFields value={settings} onChange={setSettings} />
+        <EndDateField value={endDate} onChange={setEndDate} lastTrade={lastTrade} holding={holding} />
         {mutation.error && (
           <p className="text-sm" style={{ color: 'hsl(var(--destructive))' }}>
-            {mutation.error.message}
+            {mutation.error.message.includes('portfolio_end_before_trade')
+              ? t('portfolioSettings.end.tradeAfterEnd')
+              : mutation.error.message}
           </p>
         )}
         <button type="submit" hidden />

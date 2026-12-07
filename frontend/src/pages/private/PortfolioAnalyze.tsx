@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Clock, Plus, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Clock, FlagTriangleRight, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InfoNote } from '@/components/ui/Panel';
 import { analyzePortfolio, getPortfolioBySlug } from '@/services/portfolioService';
@@ -18,7 +18,7 @@ import { ReturnsTable } from '@/components/analysis/ReturnsTable';
 import { AnalysisSkeleton } from '@/components/analysis/AnalysisSkeleton';
 import { useFormatters } from '@/components/analysis/format';
 import type { RangeKey } from '@/components/analysis/performance';
-import type { AnalysisWarning } from '@/components/analysis/types';
+import type { AnalysisWarning, PortfolioClosing } from '@/components/analysis/types';
 import { PortfolioHeader } from '@/components/portfolio/PortfolioHeader';
 
 export function PortfolioAnalyze() {
@@ -128,6 +128,9 @@ export function PortfolioAnalyze() {
 
       {analysis && !loading && hasTrades && (
         <>
+          {analysis.closing?.closed && (
+            <ClosedNote closing={analysis.closing} fmt={fmt} displayTicker={displayTicker} />
+          )}
           <Warnings warnings={analysis.warnings} displayTicker={displayTicker} />
           <FundOverview points={points} totals={analysis.totals} dividends={analysis.dividends} fmt={fmt} />
           <FundChart points={points} fmt={fmt} range={range} onRangeChange={setRange} />
@@ -146,6 +149,35 @@ export function PortfolioAnalyze() {
           <InfoNote className="mt-8">{t('analyze.subtitle')}</InfoNote>
         </>
       )}
+    </div>
+  );
+}
+
+/** A closed portfolio: when it ended and what the closing sale sold. */
+function ClosedNote({
+  closing,
+  fmt,
+  displayTicker,
+}: {
+  closing: PortfolioClosing;
+  fmt: ReturnType<typeof useFormatters>;
+  displayTicker: (ticker: string) => string;
+}) {
+  const { t } = useTranslation();
+  const date = closing.end_date ? fmt.date(closing.end_date) : '';
+  const sold = closing.sales.map((s) => displayTicker(s.ticker));
+  return (
+    <div className="rounded-xl border p-4 mb-6 flex gap-3 text-sm" style={{ borderColor: 'hsl(var(--border))' }} role="status">
+      <FlagTriangleRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      <div>
+        <p className="font-medium">{t('analyze.closed.title', { date })}</p>
+        <p className="mt-0.5 text-muted-foreground">
+          {sold.length > 0
+            ? t('analyze.closed.sold', { tickers: sold.join(', ') })
+            : t('analyze.closed.nothingHeld')}{' '}
+          {t('analyze.closed.reopen')}
+        </p>
+      </div>
     </div>
   );
 }

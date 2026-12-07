@@ -19,13 +19,17 @@ export function useDuration() {
   };
 }
 
-/** Formats a portfolio's time span: "Başlangıç Ekim 2024 · 2 yıl 1 ay". */
+/** Formats a portfolio's time span: "Başlangıç Ekim 2024 · 2 yıl 1 ay", or
+ * for a closed one "Nisan 2026 – Mayıs 2026 · 1 ay". */
 export function useHorizon(fmt: Formatters) {
   const { t } = useTranslation();
   const durationOf = useDuration();
-  return (start: string | null, end: string | null) => {
+  return (start: string | null, end: string | null, closed = false) => {
     const duration = durationOf(start, end);
-    if (!start || !duration) return null;
-    return t('explore.horizon', { start: fmt.month(start.slice(0, 7)), duration });
+    if (!start || !end || !duration) return null;
+    const month = (iso: string) => fmt.month(iso.slice(0, 7));
+    return closed
+      ? t('explore.horizonClosed', { start: month(start), end: month(end), duration })
+      : t('explore.horizon', { start: month(start), duration });
   };
 }

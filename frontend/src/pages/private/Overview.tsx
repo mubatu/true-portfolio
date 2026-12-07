@@ -90,9 +90,16 @@ export function Overview() {
       color: colorOf.get(String(r.id))!,
       twrByDate: new Map(analysisOf.get(r.id)!.performance_series.points.map((p) => [p.date, p.twr_pct])),
     }));
+    const closed = items.map((x) => !!x.analysis.closing?.closed);
     return {
-      points: combineSeries(items.map((x) => x.analysis.performance_series.points)),
-      totals: combineTotals(items.map((x) => x.analysis.totals)),
+      points: combineSeries(
+        items.map((x) => x.analysis.performance_series.points),
+        closed
+      ),
+      totals: combineTotals(
+        items.map((x) => x.analysis.totals),
+        closed
+      ),
       dividends: combineDividends(items.map((x) => x.analysis.dividends)),
       rows,
       positions: rowsAsPositions(rows),

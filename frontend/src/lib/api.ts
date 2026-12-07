@@ -149,7 +149,10 @@ export interface PublicPortfolioSummary {
   is_experimental: boolean;
   owner: PublicOwner;
   start_date: string | null;
+  /** Last day of the series: the last settled day, or the end date of a closed portfolio. */
   end_date: string | null;
+  /** Ended by its owner; ``end_date`` is its end date. */
+  closed: boolean;
   /** Unit price return since the start, %. */
   return_pct: number | null;
   return_1m_pct: number | null;

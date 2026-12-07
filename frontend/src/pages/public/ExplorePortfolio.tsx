@@ -18,7 +18,7 @@ import { OwnerChip } from '@/components/explore/ExploreParts';
 import { ShareButton } from '@/components/explore/ShareButton';
 import { useHorizon } from '@/components/explore/useHorizon';
 import { allocationAsPositions, toPerformancePoints } from '@/components/explore/publicData';
-import { ExperimentalBadge } from '@/components/portfolio/PortfolioFlags';
+import { ClosedBadge, ExperimentalBadge } from '@/components/portfolio/PortfolioFlags';
 import { toDisplayTicker } from '@/config';
 import { useAuth } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -100,10 +100,11 @@ export function ExplorePortfolio() {
                   {data.market}
                 </span>
                 {data.is_experimental && <ExperimentalBadge />}
+                {data.closed && <ClosedBadge />}
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
                 <OwnerChip owner={data.owner} size="md" />
-                <span className="text-sm text-muted-foreground">{horizonOf(data.start_date, data.end_date)}</span>
+                <span className="text-sm text-muted-foreground">{horizonOf(data.start_date, data.end_date, data.closed)}</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -150,7 +151,7 @@ export function ExplorePortfolio() {
               cash={data.allocation.cash_pct}
               fmt={fmt}
               displayTicker={displayTicker}
-              title={t('explore.allocation')}
+              title={t(data.closed ? 'explore.allocationAtEnd' : 'explore.allocation')}
               hideAmounts
             />
           </div>
