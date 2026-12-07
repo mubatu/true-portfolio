@@ -396,7 +396,6 @@
     },
     "anonymous": "Anonymous",
     "sinceStart": "Since start",
-    "horizon": "Started {{start}} · {{duration}}",
     "duration": {
       "years_one": "{{count}} year",
       "years_other": "{{count}} years",
@@ -417,7 +416,6 @@
       "failed": "Could not copy",
       "text": "Take a look at how {{name}} has performed"
     },
-    "horizonClosed": "{{start}} – {{end}} · {{duration}}",
     "allocationAtEnd": "Allocation on its Last Day",
     "started": "Started {{start}}",
     "spanClosed": "{{start}} – {{end}}"
